@@ -182,7 +182,7 @@ const Q=[
 ];
 const L="▲◆●■";
 Q.forEach(q=>{let h=5381;for(const ch of q.q)h=(h*33+ch.codePointAt(0))%2147483647;q.id="q"+h.toString(36);let x=h%2147483646+1;const r=()=>(x=(x*48271)%2147483647)/2147483647;const o=[0,1,2,3];for(let j=3;j>0;j--){const k=Math.floor(r()*(j+1));[o[j],o[k]]=[o[k],o[j]]}q.c=o.map(k=>q.c[k]);q.ce=o.map(k=>q.ce[k]);q.a=o.indexOf(q.a)});
-const PHOTOS=false;const G={jp:"日本語・日本文化",cn:"中国",kr:"韓国",...(PHOTOS?{wh:"世界遺産（写真）"}:{})};Q.forEach(q=>q.g=q.g||"jp");
+const PHOTOS=true;const G={jp:"日本語・日本文化",cn:"中国",kr:"韓国",...(PHOTOS?{wh:"世界遺産（写真）"}:{})};Q.forEach(q=>q.g=q.g||"jp");
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const main=$("main");
