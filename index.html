@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ニッポン ちょいムズ クイズ大会</title>
+<meta name="claude:search" content="日本人でも迷う日本語と日本文化の4択クイズ大会アプリ。主催者が問題を出し、参加者はスマホから回答し、全員の回答と得点がひとつのデータベースで共有されてリアルタイムにランキングが出る。留学生向けの英語ヒント付き。早押しクイズ番組風・教室向けクイズ大会。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1626);--ink:light-dark(#14203a,#eef1f8);--sub:light-dark(#55607a,#a9b3c9);
+--ai:light-dark(#233a6b,#18284d);--aiInk:#fff;--shu:#e0402a;--card:light-dark(#f2f4f9,#18213a);--line:light-dark(#d9deea,#2b3656);
+--c0:#e0402a;--c1:#2b59c3;--c2:#d18a00;--c3:#1f8a70}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"M PLUS Rounded 1c",system-ui,sans-serif;font-weight:800;line-height:1.15;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+input[type=text]{font:inherit;font-size:18px;width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+header{background:var(--ai);color:var(--aiInk)}
+.bar{max-width:1240px;margin:auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.logo{font-family:"M PLUS Rounded 1c";font-weight:800;font-size:20px;display:flex;gap:10px;align-items:center;margin-inline-end:auto}
+.logo i{display:inline-block;width:26px;height:26px;border-radius:50%;background:var(--shu)}
+.tog{display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--shu)}
+.hb{background:rgba(255,255,255,.14);color:#fff;font-size:14px;padding:8px 14px}
+main{max-width:1240px;margin:auto;padding:20px 16px 48px}
+.en{display:none;color:var(--sub);font-size:.82em;font-family:system-ui,sans-serif;font-weight:500}
+body.showen .en{display:block}
+.pill{display:inline-block;background:var(--shu);color:#fff;border-radius:99px;padding:3px 12px;font-size:14px;font-weight:700}
+.pill.ai{background:var(--ai);color:#fff}
+.hero{background:var(--ai);color:#fff;border-radius:20px;padding:28px 22px;display:grid;gap:14px}
+.hero h1{font-size:clamp(32px,6vw,52px)}
+.hero .en{color:#c9d4f0}
+.qbox{display:grid;gap:18px}
+.qtext{font-size:clamp(24px,4.2vw,44px)}
+.qtext .en{font-size:.5em;margin-top:6px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--sub);font-weight:700}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.choices{grid-template-columns:minmax(0,1fr)}}
+.ch{display:flex;gap:12px;align-items:center;text-align:start;color:#fff;padding:16px;min-height:76px;font-size:clamp(17px,2.4vw,24px);border-radius:16px;position:relative}
+.ch b{flex:none;width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:20px}
+.ch .en{color:rgba(255,255,255,.85)}
+.ch.k0{background:var(--c0)}.ch.k1{background:var(--c1)}.ch.k2{background:var(--c2)}.ch.k3{background:var(--c3)}
+.ch.dim{opacity:.4}
+.ch.ok{outline:5px solid var(--ink);outline-offset:3px;opacity:1}
+.ch.mine::after{content:"あなた";position:absolute;top:-10px;inset-inline-end:10px;background:var(--ink);color:var(--bg);font-size:12px;padding:2px 8px;border-radius:99px}
+.ch .n{margin-inline-start:auto;white-space:nowrap;font-size:22px;font-family:"M PLUS Rounded 1c";font-weight:800}
+.panel{background:var(--card);border-radius:18px;padding:18px}
+.panel h2,.panel h3{font-size:22px;margin-bottom:10px}
+.ex{border-inline-start:6px solid var(--shu);background:var(--card);border-radius:12px;padding:16px 18px;font-size:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rank li{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px}
+.rank .p{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--line)}
+.rank li:nth-child(1) .p{background:#e6b422;color:#000}.rank li:nth-child(2) .p{background:#b8bfcc;color:#000}.rank li:nth-child(3) .p{background:#c47b46;color:#fff}
+.rank .nm{flex:1;overflow-wrap:anywhere}.rank .tm{color:var(--sub);font-size:14px}
+.rank .s{font-family:"M PLUS Rounded 1c";font-weight:800;font-size:20px}
+.rank li.me{outline:3px solid var(--shu)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:4px 12px;overflow-wrap:anywhere}
+.go{background:var(--shu);color:#fff;font-size:20px;padding:14px 28px}
+.go2{background:var(--ai);color:#fff}
+:root[data-theme=dark] .go2{background:#3a5aa8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .go2{background:#3a5aa8}}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.count{font-family:"M PLUS Rounded 1c";font-weight:800;font-size:clamp(40px,7vw,72px);color:var(--shu);line-height:1}
+.timer{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.timer i{display:block;height:100%;background:var(--shu);width:100%;animation:tm 20s linear forwards}
+@keyframes tm{to{width:0}}
+@media(prefers-reduced-motion:reduce){.timer i{animation:none}}
+.judge{font-size:clamp(40px,9vw,88px);text-align:center}
+.judge.o{color:var(--c3)}.judge.x{color:var(--c0)}
+.wait{text-align:center;padding:30px 10px;font-size:22px}
+.form{display:grid;gap:14px;max-width:520px}
+.form label{font-weight:700}
+.note{color:var(--sub);font-size:14px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:700;display:none;max-width:90vw;z-index:9}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:16px;z-index:8}
+.dlg>div{background:var(--bg);border-radius:18px;padding:22px;max-width:440px;display:grid;gap:14px}
+.stack-v{display:grid;gap:18px}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="logo"><i></i>ニッポン ちょいムズ クイズ大会</div>
+  <label class="tog"><input type="checkbox" id="entog">English hints</label>
+  <button class="hb" id="viewtog" hidden>プレイヤー画面で見る</button>
+  <button class="hb" id="resetbtn" hidden>新しい大会</button>
+</div></header>
+<main id="main"><div class="wait">読み込み中…<div class="en">Loading…</div></div></main>
+<div class="toast" id="toast"></div>
+<div class="dlg" id="dlg"><div>
+  <h3>新しい大会を始めますか？</h3>
+  <p style="margin:0">いまの得点はリセットされ、ロビー（受付）に戻ります。</p>
+  <label class="tog"><input type="checkbox" id="wipe">参加者の名前リストも消す</label>
+  <div class="row"><button class="go" id="dlgok">リセットする</button><button class="ghost" id="dlgno">やめる</button></div>
+</div></div>
+
+<script>
+{
+const Q=[
+{cat:"オノマトペ",q:"雨が「しとしと」降る。どんな降り方？",en:"Rain falls \"shito-shito\". What kind of rain?",c:["静かに細かく降る","バケツをひっくり返したように降る","雷と一緒に降る","雪まじりで降る"],ce:["Quiet, fine rain","Pouring buckets","With thunder","Mixed with snow"],a:0,ex:"「しとしと」は静かに細かく降り続く雨。激しい雨は「ざあざあ」。日本語は雨の降り方だけでもオノマトペがたくさんあります。",xe:"\"Shito-shito\" is soft, steady rain. Heavy rain is \"zaa-zaa\"."},
+{cat:"くらし",q:"真ん中に穴が開いている日本の硬貨はどれ？",en:"Which Japanese coins have a hole in the middle?",c:["5円だけ","5円と50円","1円と5円","50円と100円"],ce:["Only the 5-yen","5-yen and 50-yen","1-yen and 5-yen","50-yen and 100-yen"],a:1,ex:"穴があるのは5円玉と50円玉。50円玉は100円玉と見分けやすくするために穴が開けられました。",xe:"The 5-yen and 50-yen coins have holes; the hole helps tell the 50 from the 100."},
+{cat:"ことば",q:"「役不足」の本来の意味は？",en:"What does \"yaku-busoku\" originally mean?",c:["力量に対して役目が軽すぎる","役目に対して力量が足りない","役者の人数が足りない","役所の人手が足りない"],ce:["The role is too small for one's ability","One's ability is not enough for the role","Not enough actors","Not enough staff at city hall"],a:0,ex:"「私には役不足です」と謙遜するのは本来は逆の意味（この役は私には軽すぎる）。謙遜なら「力不足」。逆の意味で使う人のほうが多いという調査もあります。",xe:"Humbly saying \"yaku-busoku\" actually means \"this role is beneath me\". The humble word is \"chikara-busoku\"."},
+{cat:"たべもの",q:"おでんの具「ちくわぶ」は何から作られている？",en:"What is the oden ingredient \"chikuwabu\" made from?",c:["魚のすり身","小麦粉","米粉","こんにゃく"],ce:["Fish paste","Wheat flour","Rice flour","Konjac"],a:1,ex:"ちくわぶは小麦粉を練って作るもので、魚は入っていません。主に東京など関東のおでんの具です。",xe:"Chikuwabu is kneaded wheat flour, no fish. It's mainly a Tokyo-area oden item."},
+{cat:"数え方",q:"うさぎを数えるときの、昔から使われてきた少し変わった数え方は？",en:"Which unusual counter has traditionally been used for rabbits?",c:["一羽（いちわ）","一頭（いっとう）","一本（いっぽん）","一枚（いちまい）"],ce:["-wa (for birds)","-tō (large animals)","-hon (long things)","-mai (flat things)"],a:0,ex:"うさぎは鳥と同じ「羽」で数えることがあります。理由には諸説あります。今は「匹」で数えることも多いです。",xe:"Rabbits are traditionally counted with \"-wa\", the counter for birds. Today \"-hiki\" is common too."},
+{cat:"読み方",q:"「相殺」の読み方は？",en:"How do you read 相殺 (offsetting)?",c:["そうさつ","そうさい","あいさつ","しょうさい"],ce:["sōsatsu","sōsai","aisatsu","shōsai"],a:1,ex:"正しくは「そうさい」。「殺」を「さい」と読む珍しい例で、貸し借りなどを差し引いて帳消しにすることです。",xe:"It's \"sōsai\": a rare reading of 殺 as \"sai\". It means cancelling each other out."},
+{cat:"しきたり",q:"神社でお参りするときの基本の作法は？",en:"What is the basic way to pray at a Shinto shrine?",c:["一礼・二拍手・一礼","二礼・二拍手・一礼","二拍手・二礼","三礼・三拍手"],ce:["Bow once, clap twice, bow once","Bow twice, clap twice, bow once","Clap twice, bow twice","Bow 3 times, clap 3 times"],a:1,ex:"基本は「二礼二拍手一礼」。ただし出雲大社や宇佐神宮では四回手を打つ「四拍手」が作法です。",xe:"Bow twice, clap twice, bow once. Some shrines, like Izumo Taisha, clap four times."},
+{cat:"ことば",q:"「おもむろに立ち上がった」。どう立ち上がった？",en:"\"Omomuro ni tachiagatta.\" How did the person stand up?",c:["突然","ゆっくり落ち着いて","こっそり","力いっぱい"],ce:["Suddenly","Slowly and calmly","Secretly","With all their strength"],a:1,ex:"「おもむろに」は「ゆっくり落ち着いて」。「突然」の意味だと思っている人がとても多い言葉です。",xe:"\"Omomuro ni\" means slowly and calmly, though many people think it means \"suddenly\"."},
+{cat:"たべもの",q:"おせち料理の「数の子」は何の魚の卵？",en:"\"Kazunoko\" in New Year food is the roe of which fish?",c:["タラ","サケ","ニシン","トビウオ"],ce:["Cod","Salmon","Herring","Flying fish"],a:2,ex:"数の子はニシンの卵。たくさんの卵から「子孫繁栄」の願いが込められています。タラの卵はたらこ、サケはイクラ、トビウオはとびこ。",xe:"Herring roe. The many eggs wish for many descendants."},
+{cat:"敬語",q:"社外の人からの電話。自分の会社の田中社長が外出中のとき、正しい言い方は？",en:"A caller from outside the company asks for your boss, President Tanaka, who is out. What is correct?",c:["田中社長はただいま外出していらっしゃいます","田中社長はただいま外出しております","田中はただいま外出しております","田中さんはただいま出かけています"],ce:["Tanaka-shachō is out (honorific)","Tanaka-shachō is out (humble)","Tanaka is out (humble, no title)","Tanaka-san is out"],a:2,ex:"社外の人に対しては、社長でも自分の側の人。「社長」「さん」を付けず呼び捨てにし、へりくだる言い方（おります）を使います。",xe:"To outsiders, even your president is \"your side\": drop the title and use humble language."},
+{cat:"ちり",q:"面積がいちばん小さい都道府県は？",en:"Which prefecture is the smallest in area?",c:["大阪府","東京都","香川県","沖縄県"],ce:["Osaka","Tokyo","Kagawa","Okinawa"],a:2,ex:"香川県です。実は1988年までは大阪府がいちばん小さかったのですが、測量の見直しなどで入れ替わりました（その後、関西国際空港の埋め立てで大阪府はさらに広くなりました）。",xe:"Kagawa. Until 1988 Osaka was the smallest."},
+{cat:"ことば",q:"「あの人は気が置けない友人だ」。どんな友人？",en:"\"Ki ga okenai yūjin.\" What kind of friend?",c:["油断できない友人","遠慮がいらず気楽につきあえる友人","気配りができない友人","会うと落ち着かない友人"],ce:["A friend you can't trust","A friend you can be totally relaxed with","A thoughtless friend","A friend who makes you nervous"],a:1,ex:"「気が置けない」は「気をつかう必要がない」という褒め言葉。「油断できない」と逆に受け取る人が多い言葉です。",xe:"It's a compliment: a friend you don't need to be careful around."},
+{cat:"数え方",q:"たんす（洋服などを入れる家具）の伝統的な数え方は？",en:"What is the traditional counter for a tansu (chest of drawers)?",c:["一棹（ひとさお）","一脚（いっきゃく）","一台（いちだい）","一個（いっこ）"],ce:["hito-sao (pole)","ikkyaku (legs)","ichidai (machines)","ikko (pieces)"],a:0,ex:"たんすは「棹（さお）」で数えます。昔は金具に長い棒（棹）を通して担いで運んだことから。",xe:"Tansu are counted with \"sao\" (pole), because they were carried on a pole."},
+{cat:"しぜん",q:"日本の国鳥は？",en:"What is Japan's national bird?",c:["ツル","トキ","キジ","ハト"],ce:["Crane","Crested ibis","Green pheasant","Pigeon"],a:2,ex:"国鳥はキジ（日本鳥学会が1947年に選定）。昔の一万円札の裏にも描かれていました。ツルやトキと思う人も多いです。",xe:"The green pheasant (kiji)."},
+{cat:"読み方",q:"「一段落」の読み方として辞書にあるのは？",en:"How is 一段落 (a pause / a break in work) read in dictionaries?",c:["ひとだんらく","いちだんらく","いちだんおち","ひとだんおち"],ce:["hito-danraku","ichi-danraku","ichi-dan-ochi","hito-dan-ochi"],a:1,ex:"辞書の読みは「いちだんらく」。「ひと段落」と言う人もとても多いですが、本来は「いちだんらく」です。",xe:"Dictionaries give \"ichi-danraku\", though \"hito-danraku\" is very common."},
+{cat:"しきたり",q:"今の「成人の日」はいつ？",en:"When is Coming of Age Day now?",c:["1月15日","1月の第2月曜日","2月の第2月曜日","4月1日"],ce:["January 15","2nd Monday of January","2nd Monday of February","April 1"],a:1,ex:"2000年から「ハッピーマンデー制度」で1月の第2月曜日に。それまでは1月15日でした。",xe:"Since 2000 it's the 2nd Monday of January; before that it was January 15."},
+{cat:"ことば",q:"「姑息な手段」の「姑息」の本来の意味は？",en:"What does \"kosoku\" originally mean?",c:["卑怯な","一時しのぎの","大胆な","古くさい"],ce:["Cowardly / sneaky","Temporary, makeshift","Bold","Old-fashioned"],a:1,ex:"「姑」は「しばらく」、「息」は「休む」。本来は「その場しのぎ」という意味で、「卑怯」の意味はありませんでした。",xe:"Originally \"makeshift, for the time being\" — not \"sneaky\"."},
+{cat:"読み方",q:"「生粋の江戸っ子」。「生粋」の読み方は？",en:"How do you read 生粋 (pure-blooded, true-born)?",c:["なまいき","せいすい","きっすい","いきすい"],ce:["namaiki","seisui","kissui","ikisui"],a:2,ex:"「きっすい」と読みます。まじりけがない、という意味です。",xe:"It's \"kissui\": pure, genuine."},
+{cat:"ちり",q:"富士山の8合目より上の土地は、誰のもの？",en:"Who owns the land of Mt. Fuji above the 8th station?",c:["国","静岡県","山梨県と静岡県で半分ずつ","富士山本宮浅間大社（神社）"],ce:["The national government","Shizuoka Prefecture","Shared by Yamanashi and Shizuoka","Fujisan Hongū Sengen Taisha (a shrine)"],a:3,ex:"8合目より上（登山道などを除く）は、富士山本宮浅間大社の境内です。2004年に国から神社へ譲られました。",xe:"It belongs to the Fujisan Hongū Sengen Taisha shrine (returned by the state in 2004)."},
+{cat:"ことば",q:"「破天荒な人」の本来の意味は？",en:"What does \"hatenkō\" originally mean?",c:["豪快で大胆な人","乱暴でむちゃくちゃな人","誰もしなかったことを初めて成し遂げた人","天気を荒らすほど運が悪い人"],ce:["A bold, wild person","A violent, reckless person","Someone who does what no one has done before","A very unlucky person"],a:2,ex:"中国・唐の時代、合格者が出なかった土地を「天荒」と呼び、初めて合格者が出たとき「天荒を破った」と言った故事から。本来「豪快」という意味ではありません。",xe:"From a Chinese story: the first person to pass the exam from a region that never had one \"broke the tenkō\"."}
+];
+const L="▲◆●■";
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const main=$("main");
+let db=null,user=null,uid=null,isHost=false,canWrite=true,asPlayer=false,editName=false;
+let game={phase:"lobby",qi:0,round:1},players={},gameLoaded=false,plLoaded=false,lastKey="",busy=false,picks={};
+try{if(localStorage.getItem("jq-en")==="1"){$("entog").checked=true;document.body.classList.add("showen")}}catch(e){}
+$("entog").addEventListener("change",e=>{document.body.classList.toggle("showen",e.target.checked);try{localStorage.setItem("jq-en",e.target.checked?"1":"0")}catch(_){}});
+
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3500)}
+function asked(){return game.phase==="lobby"?0:game.phase==="q"?game.qi:Math.min(game.qi+1,Q.length)}
+function score(p){if(!p||p.round!==game.round||!p.ans)return 0;let s=0;for(let i=0;i<asked();i++)if(p.ans[i]===Q[i].a)s++;return s}
+function ranking(){return Object.entries(players).map(([id,p])=>({id,name:String(p.name||"？"),team:String(p.team||""),s:score(p)})).sort((a,b)=>b.s-a.s||a.name.localeCompare(b.name,"ja"))}
+function places(list){let last=-1,pl=0;return list.map((r,i)=>{if(r.s!==last){pl=i+1;last=r.s}return {...r,pl}})}
+function rankHTML(n){const r=places(ranking()).slice(0,n);if(!r.length)return '<p class="note">まだ参加者がいません</p>';
+  return '<ol class="rank">'+r.map(x=>`<li class="${x.id===uid?"me":""}"><span class="p">${x.pl}</span><span class="nm">${esc(x.name)}${x.team?`<br><span class="tm">${esc(x.team)}</span>`:""}</span><span class="s">${x.s}</span></li>`).join("")+"</ol>"}
+function teamHTML(){const m={};for(const r of ranking()){if(!r.team)continue;(m[r.team]??={n:0,s:0});m[r.team].n++;m[r.team].s+=r.s}
+  const t=Object.entries(m).map(([k,v])=>({name:k,s:v.s/v.n,n:v.n})).sort((a,b)=>b.s-a.s);if(!t.length)return "";
+  return '<div class="panel"><h3>チーム順位<span class="en">Team ranking (average score)</span></h3><ol class="rank">'+t.map((x,i)=>`<li><span class="p">${i+1}</span><span class="nm">${esc(x.name)}<br><span class="tm">${x.n}人</span></span><span class="s">${x.s.toFixed(1)}</span></li>`).join("")+"</ol></div>"}
+function answered(){let n=0;for(const p of Object.values(players))if(p.round===game.round&&p.ans&&p.ans[game.qi]!=null)n++;return n}
+function dist(){const d=[0,0,0,0];for(const p of Object.values(players))if(p.round===game.round&&p.ans){const v=p.ans[game.qi];if(v>=0&&v<4)d[v]++}return d}
+function myAns(){const k=game.round+":"+game.qi;const me=players[uid];if(me&&me.round===game.round&&me.ans&&me.ans[game.qi]!=null)return me.ans[game.qi];return picks[k]}
+function qHead(q,i){return `<div class="meta"><span class="pill">第${i+1}問 / ${Q.length}</span><span class="pill ai">${esc(q.cat)}</span></div>
+  <h2 class="qtext">${esc(q.q)}<span class="en">${esc(q.en)}</span></h2>`}
+function chHTML(q,cls,btn){return '<div class="choices">'+q.c.map((c,k)=>`<${btn?"button":"div"} class="ch k${k}" data-k="${k}"><b>${L[k]}</b><span>${esc(c)}<span class="en">${esc(q.ce[k])}</span></span><span class="n" data-n="${k}"></span></${btn?"button":"div"}>`).join("")+"</div>"}
+function exHTML(q){return `<div class="ex"><b>正解：${L[q.a]} ${esc(q.c[q.a])}</b><br>${esc(q.ex)}<span class="en">${esc(q.xe)}</span></div>`}
+
+function render(){
+  if(!gameLoaded||!plLoaded)return;
+  const host=isHost&&!asPlayer, me=players[uid];
+  const view=host?"h":(!me||editName)?"join":"p";
+  const key=[view,game.phase,game.qi,game.round].join("|");
+  $("viewtog").hidden=!isHost;$("resetbtn").hidden=!isHost;
+  $("viewtog").textContent=asPlayer?"司会画面にもどる":"プレイヤー画面で見る";
+  if(key!==lastKey){lastKey=key;build(view)}
+  update(view);
+}
+
+function build(v){
+  const q=Q[game.qi],ph=game.phase;
+  if(v==="join"){const me=players[uid]||{};
+    main.innerHTML=`<div class="grid2"><section class="hero"><span class="pill" style="justify-self:start">参加受付中</span>
+      <h1>日本人でも迷う、<br>日本語と日本文化のクイズ。</h1>
+      <p style="margin:0;font-size:18px">留学生も日本人も、同じスタートライン。全${Q.length}問、4択です。<span class="en">Japanese language & culture quiz that even native speakers find tricky. ${Q.length} questions, 4 choices each. Turn on "English hints" at the top!</span></p></section>
+      <form class="form panel" id="jf"><h2>エントリー<span class="en">Join the quiz</span></h2>
+      <label for="nm">ニックネーム<span class="en">Nickname</span></label><input type="text" id="nm" maxlength="20" required autocomplete="off" value="${esc(me.name||"")}">
+      <label for="tm">チーム名（なくてもOK）<span class="en">Team name (optional)</span></label><input type="text" id="tm" maxlength="20" autocomplete="off" value="${esc(me.team||"")}">
+      <button class="go" type="submit" id="jb">参加する / Join</button>
+      <p class="note" id="jn"></p></form></div>`;
+    $("jf").addEventListener("submit",join);
+    if(!canWrite){$("jb").disabled=true;$("jn").textContent="この画面は「閲覧のみ」の権限で開かれているため参加できません。主催者に参加用（Contributor）の権限をもらってください。"}
+    return}
+  if(v==="h"){
+    if(ph==="lobby")main.innerHTML=`<div class="grid2"><section class="hero"><span class="pill" style="justify-self:start">司会画面</span>
+      <h1>日本人でも迷う、<br>日本語と日本文化のクイズ。</h1>
+      <p style="margin:0;font-size:18px">参加者はこのページのリンクをスマホで開いて、ニックネームを入れて待ちます。全${Q.length}問。</p>
+      <div class="row"><span class="count" id="np">0</span><span style="font-size:20px;font-weight:700">人が参加中</span></div>
+      <div class="row"><button class="go" id="start">第1問を出す</button></div></section>
+      <div class="panel"><h3>参加者</h3><div class="chips" id="chips"></div></div></div>`;
+    else if(ph==="q")main.innerHTML=`<div class="qbox">${qHead(q,game.qi)}<div class="timer"><i></i></div>${chHTML(q)}
+      <div class="row"><span class="count" id="na">0</span><span style="font-size:20px;font-weight:700" id="nt"></span><span style="flex:1"></span><button class="go" id="reveal">締め切って正解発表</button></div></div>`;
+    else if(ph==="reveal")main.innerHTML=`<div class="grid2"><div class="qbox">${qHead(q,game.qi)}${chHTML(q)}${exHTML(q)}
+      <div class="row"><button class="go" id="next">${game.qi+1<Q.length?`第${game.qi+2}問へ`:"最終結果へ"}</button>${game.qi+1<Q.length?'<button class="ghost" id="finish">ここで終了して結果発表</button>':""}</div></div>
+      <div class="stack-v"><div class="panel"><h3>ランキング</h3><div id="rk"></div></div><div id="tk"></div></div></div>`;
+    else main.innerHTML=`<div class="grid2"><div class="stack-v"><section class="hero"><span class="pill" style="justify-self:start">最終結果</span><h1>おつかれさまでした！</h1><p style="margin:0;font-size:18px">全${asked()}問の結果です。<span class="en">Final results</span></p></section>
+      <div class="panel"><h3>個人ランキング</h3><div id="rk"></div></div></div><div id="tk"></div></div>`;
+  } else {
+    if(ph==="lobby")main.innerHTML=`<div class="hero"><span class="pill" style="justify-self:start">エントリー完了</span><h1 id="hi"></h1>
+      <p style="margin:0;font-size:18px">司会が問題を出すまで待っていてね。<span class="en">Please wait for the host to start.</span></p>
+      <div class="chips" id="chips"></div><div class="row"><button class="hb" id="ren">名前を変える</button></div></div>`;
+    else if(ph==="q")main.innerHTML=`<div class="qbox">${qHead(q,game.qi)}${chHTML(q,"",true)}<p class="wait" id="st" style="padding:6px"></p></div>`;
+    else if(ph==="reveal")main.innerHTML=`<div class="qbox"><div class="judge" id="jg"></div>${qHead(q,game.qi)}${chHTML(q)}${exHTML(q)}
+      <div class="panel"><h3 id="ms"></h3><p class="note" style="margin:0">次の問題を待っています… <span class="en">Waiting for the next question…</span></p></div></div>`;
+    else main.innerHTML=`<div class="grid2"><div class="stack-v"><section class="hero"><span class="pill" style="justify-self:start">最終結果</span><h1 id="ms"></h1><span class="en">Final results</span></section>
+      <div class="panel"><h3>個人ランキング</h3><div id="rk"></div></div></div><div id="tk"></div></div>`;
+  }
+  main.querySelectorAll("button.ch").forEach(b=>b.addEventListener("click",()=>answer(+b.dataset.k)));
+  const on=(id,f)=>{const e=$(id);if(e)e.addEventListener("click",f)};
+  on("start",()=>setGame({phase:"q",qi:0,round:game.round,t:Date.now()}));
+  on("reveal",()=>setGame({...game,phase:"reveal"}));
+  on("next",()=>setGame(game.qi+1<Q.length?{phase:"q",qi:game.qi+1,round:game.round,t:Date.now()}:{...game,phase:"end"}));
+  on("finish",()=>setGame({...game,phase:"end"}));
+  on("ren",()=>{editName=true;render()});
+}
+
+function update(v){
+  const q=Q[game.qi],ph=game.phase,me=players[uid];
+  const n=Object.keys(players).length;
+  if($("np"))$("np").textContent=n;
+  if($("chips"))$("chips").innerHTML=Object.values(players).map(p=>`<span>${esc(p.name)}${p.team?" · "+esc(p.team):""}</span>`).join("")||'<span class="note" style="border:0">まだいません</span>';
+  if($("hi")&&me)$("hi").textContent=`ようこそ、${me.name}さん！`;
+  if($("na")){$("na").textContent=answered();$("nt").textContent=` / ${n}人 回答済み`}
+  if($("rk"))$("rk").innerHTML=rankHTML(v==="h"&&ph==="reveal"?8:50);
+  if($("tk"))$("tk").innerHTML=teamHTML();
+  if(ph==="reveal"){const d=dist(),m=myAns();
+    main.querySelectorAll(".ch").forEach(b=>{const k=+b.dataset.k;b.classList.toggle("dim",k!==q.a);b.classList.toggle("ok",k===q.a);b.classList.toggle("mine",v!=="h"&&m===k)});
+    main.querySelectorAll("[data-n]").forEach(e=>e.textContent=d[+e.dataset.n]+"人");
+    if($("jg")){const ok=m===q.a;$("jg").className="judge big "+(m==null?"":ok?"o":"x");$("jg").textContent=m==null?"時間切れ…":ok?"〇 正解！":"× ざんねん"}
+  }
+  if(v==="p"&&ph==="q"){const m=myAns();
+    main.querySelectorAll("button.ch").forEach(b=>{const k=+b.dataset.k;b.disabled=m!=null||!canWrite;b.classList.toggle("dim",m!=null&&m!==k);b.classList.toggle("mine",m===k)});
+    $("st").innerHTML=!canWrite?"閲覧のみの権限のため回答できません":m!=null?'回答しました！ 発表を待とう<span class="en">Answer sent! Wait for the result.</span>':'答えをタップ！<span class="en">Tap your answer!</span>'}
+  if(v==="p"&&(ph==="reveal"||ph==="end")&&$("ms")){const r=places(ranking()).find(x=>x.id===uid);
+    $("ms").textContent=r?`${me.name}さん：${r.s}点（${r.pl}位 / ${n}人中）`:""}
+}
+
+async function setGame(g){if(busy)return;busy=true;main.querySelectorAll("button").forEach(b=>b.disabled=true);
+  try{await db.doc("game/state").set(g)}catch(e){toast("保存できませんでした。もう一度押してください");lastKey=""}
+  busy=false;render()}
+
+async function join(e){e.preventDefault();const name=$("nm").value.trim().slice(0,20),team=$("tm").value.trim().slice(0,20);if(!name)return;
+  $("jb").disabled=true;const old=players[uid];
+  try{if(old)await db.doc("players/"+uid).update({name,team});else await db.doc("players/"+uid).set({name,team,round:game.round,ans:{},t:Date.now()});editName=false;render()}
+  catch(err){$("jb").disabled=false;if(err&&err.code==="invalid_argument"){canWrite=false;lastKey="";render()}else toast("参加できませんでした。もう一度試してください")}}
+
+async function answer(k){if(busy||game.phase!=="q"||myAns()!=null)return;busy=true;const qi=game.qi,key=game.round+":"+qi;picks[key]=k;update("p");
+  const me=players[uid],ref=db.doc("players/"+uid);
+  try{if(me&&me.round===game.round)await ref.update({ans:{[qi]:k}});else await ref.set({name:me?.name||"？",team:me?.team||"",round:game.round,ans:{[qi]:k},t:Date.now()})}
+  catch(e){delete picks[key];toast("回答を送れませんでした。もう一度タップしてください")}
+  busy=false;update("p")}
+
+$("viewtog").addEventListener("click",()=>{asPlayer=!asPlayer;render()});
+$("resetbtn").addEventListener("click",()=>{$("wipe").checked=false;$("dlg").style.display="grid"});
+$("dlgno").addEventListener("click",()=>$("dlg").style.display="none");
+$("dlgok").addEventListener("click",async()=>{$("dlg").style.display="none";const r=(game.round|0)+1;
+  if($("wipe").checked){for(const id of Object.keys(players)){try{await db.doc("players/"+id).delete()}catch(e){}}}
+  await setGame({phase:"lobby",qi:0,round:r});toast("新しい大会を準備しました")});
+
+(async()=>{
+  const timer=setTimeout(()=>{if(!gameLoaded||!plLoaded)main.innerHTML='<div class="wait">データベースにつながりません。通信状況を確認してください。</div>'},10000);
+  db=await window.claude?.use?.("db");user=await window.claude?.use?.("user");
+  if(!db){clearTimeout(timer);main.innerHTML='<div class="wait">このクイズはClaudeにサインインした状態で開いてください。<div class="en">Please sign in to Claude to join.</div></div>';return}
+  try{uid=await user?.id()}catch(e){}
+  try{isHost=!!(await user?.canEdit())}catch(e){}
+  try{const c=await user?.can("data.write");if(c===false)canWrite=false}catch(e){}
+  if(!uid){canWrite=false}
+  db.doc("game/state").onSnapshot(s=>{if(s.exists){const d=s.data();game={phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(Q.length-1,d.qi|0)),round:d.round|0||1,t:d.t}}
+    if(!s.metadata.fromCache||s.exists){gameLoaded=true;if(plLoaded)clearTimeout(timer)}render()},()=>{gameLoaded=true;render()});
+  db.collection("players").onSnapshot(s=>{const o={};for(const d of s.docs){const x=d.data();if(x&&typeof x==="object")o[d.id]=x}players=o;
+    if(!s.metadata.fromCache||s.size){plLoaded=true;if(gameLoaded)clearTimeout(timer)}render()},()=>{plLoaded=true;render()});
+})();
+}
+</script>
+</body>
+</html>
