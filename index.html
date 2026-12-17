@@ -97,13 +97,14 @@ select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radiu
   <label class="tog"><input type="checkbox" id="entog">English hints</label>
   <button class="hb" id="viewtog" hidden>プレイヤー画面で見る</button>
   <button class="hb" id="resetbtn" hidden>新しい大会</button>
+  <span class="hb" id="roomlbl" hidden></span><button class="hb" id="leave" hidden>部屋を出る</button>
 </div></header>
 <main id="main"><div class="wait">読み込み中…<div class="en">Loading…</div></div></main>
 <div class="toast" id="toast"></div>
 <div class="dlg" id="dlg"><div>
   <h3>新しい大会を始めますか？</h3>
   <p style="margin:0">いまの得点はリセットされ、ロビー（受付）に戻ります。</p>
-  <label class="tog"><input type="checkbox" id="wipe">参加者の名前リストも消す</label>
+  <label class="tog" id="wipel"><input type="checkbox" id="wipe">参加者の名前リストも消す</label>
   <div class="row"><button class="go" id="dlgok">リセットする</button><button class="ghost" id="dlgno">やめる</button></div>
 </div></div>
 
@@ -186,7 +187,7 @@ const PHOTOS=true;const G={jp:"日本語・日本文化",cn:"中国",kr:"韓国"
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const main=$("main");
-let LOCAL=false,db=null,user=null,uid=null,isHost=false,canWrite=true,asPlayer=false,editName=false;
+let LOCAL=false,ROOM=null,unRoom=null,canEditA=false,db=null,user=null,uid=null,isHost=false,canWrite=true,asPlayer=false,editName=false;
 let game={phase:"lobby",qi:0,round:1,order:Q.map((q,i)=>i).slice(0,20)},players={},gameLoaded=false,plLoaded=false,lastKey="",busy=false,picks={};
 try{if(localStorage.getItem("jq-en")==="1"){$("entog").checked=true;document.body.classList.add("showen")}}catch(e){}
 $("entog").addEventListener("change",e=>{document.body.classList.toggle("showen",e.target.checked);try{localStorage.setItem("jq-en",e.target.checked?"1":"0")}catch(_){}});
@@ -202,20 +203,37 @@ async function toggleTeam(id){const q=cur(),t=players[id];if(!t)return;
   if(t.round!==game.round)await db.doc("players/"+id).set({name:t.name,team:"",round:game.round,ans:{[game.qi]:q.a}});
   else await db.doc("players/"+id).update({ans:{[game.qi]:t.ans&&t.ans[game.qi]===q.a?-1:q.a}})}
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3500)}
+const gp=()=>LOCAL?"game/state":"rooms/"+ROOM;
+function parseGame(d){const ix=Object.fromEntries(Q.map((q,i)=>[q.id,i]));const o=Array.isArray(d.order)?d.order.map(x=>ix[x]).filter(v=>v!=null):[];const od=o.length?o:Q.map((q,i)=>i).slice(0,20);
+  return {phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(od.length-1,d.qi|0)),round:d.round|0||1,order:od,host:typeof d.host==="string"?d.host:"",t:d.t}}
+function subRoom(){unRoom?.();gameLoaded=false;lastKey="";const t=setTimeout(()=>{if(!gameLoaded)main.innerHTML='<div class="wait">データベースにつながりません。通信状況を確認してください。</div>'},10000);
+  unRoom=db.doc(gp()).onSnapshot(s=>{if(s.exists)game=parseGame(s.data());if(!s.metadata.fromCache||s.exists){gameLoaded=true;clearTimeout(t)}
+    if(!LOCAL)isHost=!!uid&&game.host===uid;render()},()=>{gameLoaded=true;clearTimeout(t);render()})}
+function setRoom(c){ROOM=c;try{c?localStorage.setItem("jq-room",c):localStorage.removeItem("jq-room")}catch(e){}
+  try{history.replaceState(null,"",c?"#room-"+c:location.pathname+location.search)}catch(e){}
+  asPlayer=false;editName=false;picks={};if(c)subRoom();else{unRoom?.();unRoom=null;isHost=false;game={phase:"lobby",qi:0,round:1,order:[],host:""};lastKey="";render()}}
+async function enterRoom(c){c=String(c||"").replace(/\D/g,"");if(c.length!==4){toast("4けたの数字を入れてください");return}
+  try{const s=await db.doc("rooms/"+c).get();if(!s.exists){toast("その部屋は見つかりません");return}}catch(e){toast("部屋を確認できませんでした");return}
+  setRoom(c)}
+async function createRoom(){if(busy)return;busy=true;
+  try{let c;for(let i=0;i<20;i++){c=String(1000+Math.floor(Math.random()*9000));const s=await db.doc("rooms/"+c).get();if(!s.exists||Date.now()-(s.data().t|0)>864e5)break}
+    await db.doc("rooms/"+c).set({phase:"lobby",qi:0,round:1,order:[],host:uid,t:Date.now()});busy=false;setRoom(c)}
+  catch(e){busy=false;toast(e&&e.code==="invalid_argument"?"部屋を作る権限がありません":"部屋を作れませんでした")}}
 function N(){return game.order.length}
 function cur(){return Q[game.order[game.qi]]||Q[0]}
 function asked(){return game.phase==="lobby"?0:game.phase==="q"?game.qi:Math.min(game.qi+1,N())}
 function score(p){if(!p||p.round!==game.round||!p.ans)return 0;let s=0;for(let i=0;i<asked();i++)if(p.ans[i]===Q[game.order[i]]?.a)s++;return s}
-function ranking(){return Object.entries(players).map(([id,p])=>({id,name:String(p.name||"？"),team:String(p.team||""),s:score(p)})).sort((a,b)=>b.s-a.s||a.name.localeCompare(b.name,"ja"))}
+function inRoom(){return Object.fromEntries(Object.entries(players).filter(([id,p])=>LOCAL||p.room===ROOM))}
+function ranking(){return Object.entries(inRoom()).map(([id,p])=>({id,name:String(p.name||"？"),team:String(p.team||""),s:score(p)})).sort((a,b)=>b.s-a.s||a.name.localeCompare(b.name,"ja"))}
 function places(list){let last=-1,pl=0;return list.map((r,i)=>{if(r.s!==last){pl=i+1;last=r.s}return {...r,pl}})}
 function rankHTML(n){const r=places(ranking()).slice(0,n);if(!r.length)return '<p class="note">まだ参加者がいません</p>';
   return '<ol class="rank">'+r.map(x=>`<li class="${x.id===uid?"me":""}"><span class="p">${x.pl}</span><span class="nm">${esc(x.name)}${x.team?`<br><span class="tm">${esc(x.team)}</span>`:""}</span><span class="s">${x.s}</span></li>`).join("")+"</ol>"}
 function teamHTML(){const m={};for(const r of ranking()){if(!r.team)continue;(m[r.team]??={n:0,s:0});m[r.team].n++;m[r.team].s+=r.s}
   const t=Object.entries(m).map(([k,v])=>({name:k,s:v.s/v.n,n:v.n})).sort((a,b)=>b.s-a.s);if(!t.length)return "";
   return '<div class="panel"><h3>チーム順位<span class="en">Team ranking (average score)</span></h3><ol class="rank">'+t.map((x,i)=>`<li><span class="p">${i+1}</span><span class="nm">${esc(x.name)}<br><span class="tm">${x.n}人</span></span><span class="s">${x.s.toFixed(1)}</span></li>`).join("")+"</ol></div>"}
-function answered(){let n=0;for(const p of Object.values(players))if(p.round===game.round&&p.ans&&p.ans[game.qi]!=null)n++;return n}
-function dist(){const d=[0,0,0,0];for(const p of Object.values(players))if(p.round===game.round&&p.ans){const v=p.ans[game.qi];if(v>=0&&v<4)d[v]++}return d}
-function myAns(){const k=game.round+":"+game.qi;const me=players[uid];if(me&&me.round===game.round&&me.ans&&me.ans[game.qi]!=null)return me.ans[game.qi];return picks[k]}
+function answered(){let n=0;for(const p of Object.values(inRoom()))if(p.round===game.round&&p.ans&&p.ans[game.qi]!=null)n++;return n}
+function dist(){const d=[0,0,0,0];for(const p of Object.values(inRoom()))if(p.round===game.round&&p.ans){const v=p.ans[game.qi];if(v>=0&&v<4)d[v]++}return d}
+function myAns(){const k=game.round+":"+game.qi;const me=players[uid];if(me&&me.room===ROOM&&me.round===game.round&&me.ans&&me.ans[game.qi]!=null)return me.ans[game.qi];return picks[k]}
 function qHead(q,i){return `<div class="meta"><span class="pill">第${i+1}問 / ${N()}</span><span class="pill ai">${esc(q.cat)}</span></div>
   ${q.img?`<figure class="ph"><img src="${esc(q.img)}" alt="クイズの写真"><figcaption>${esc(q.credit||"")}</figcaption></figure>`:""}
   <h2 class="qtext">${esc(q.q)}<span class="en">${esc(q.en)}</span></h2>`}
@@ -223,11 +241,13 @@ function chHTML(q,cls,btn){return '<div class="choices">'+q.c.map((c,k)=>`<${btn
 function exHTML(q){return `<div class="ex"><b>正解：${L[q.a]} ${esc(q.c[q.a])}</b><br>${esc(q.ex)}<span class="en">${esc(q.xe)}</span></div>`}
 
 function render(){
-  if(!gameLoaded||!plLoaded)return;
-  const host=isHost&&!asPlayer, me=players[uid];
-  const view=host?"h":(!me||editName)?"join":"p";
-  const key=[view,game.phase,game.qi,game.round].join("|");
-  $("viewtog").hidden=!isHost||LOCAL;$("resetbtn").hidden=!isHost;
+  if(!plLoaded)return;
+  const inR=LOCAL||!!ROOM;if(inR&&!gameLoaded)return;
+  const host=isHost&&!asPlayer, me=(players[uid]&&players[uid].room===ROOM)?players[uid]:null;
+  const view=!inR?"room":host?"h":(!me||editName)?"join":"p";
+  const key=[view,ROOM,game.phase,game.qi,game.round].join("|");
+  $("viewtog").hidden=!isHost||LOCAL||!inR;$("resetbtn").hidden=!isHost||!inR;
+  $("roomlbl").hidden=$("leave").hidden=LOCAL||!ROOM;$("roomlbl").textContent="部屋 "+(ROOM||"");$("wipel").hidden=!(LOCAL||canEditA);
   $("viewtog").textContent=asPlayer?"司会画面にもどる":"プレイヤー画面で見る";
   if(key!==lastKey){lastKey=key;build(view)}
   update(view);
@@ -235,7 +255,17 @@ function render(){
 
 function build(v){
   const q=cur(),ph=game.phase;
-  if(v==="join"){const me=players[uid]||{};
+  if(v==="room"){
+    main.innerHTML=`<div class="grid2"><section class="hero"><span class="pill" style="justify-self:start">ようこそ</span>
+      <h1>日本人でも迷う、<br>ことばと文化のクイズ。</h1>
+      <p style="margin:0;font-size:18px">司会から聞いた4けたの「部屋コード」を入れてね。<span class="en">Enter the 4-digit room code from the host.</span></p>
+      <form class="row" id="rf"><input type="text" id="rc" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" style="flex:1;font-size:28px;letter-spacing:.3em;text-align:center;max-width:220px"><button class="go" type="submit">入る / Enter</button></form></section>
+      <div class="panel"><h3>司会の方へ</h3><p style="margin-top:0">新しい部屋を作ると、4けたのコードが出ます。参加者にそのコードを伝えてください。クラスごとに別の部屋で、同時に大会ができます。</p>
+      <button class="go2" id="mk">部屋を作る（司会）</button></div></div>`;
+    $("rf").addEventListener("submit",e=>{e.preventDefault();enterRoom($("rc").value)});
+    $("mk").addEventListener("click",createRoom);if(!canWrite)$("mk").disabled=true;
+    return}
+  if(v==="join"){const me=(players[uid]&&players[uid].room===ROOM)?players[uid]:{};
     main.innerHTML=`<div class="grid2"><section class="hero"><span class="pill" style="justify-self:start">参加受付中</span>
       <h1>日本人でも迷う、<br>ことばと文化のクイズ。</h1>
       <p style="margin:0;font-size:18px">留学生も日本人も、同じスタートライン。全問4択です。<span class="en">Japanese language & culture quiz that even native speakers find tricky. 4 choices each. Turn on "English hints" at the top!</span></p></section>
@@ -250,7 +280,8 @@ function build(v){
   if(v==="h"){
     if(ph==="lobby")main.innerHTML=`<div class="grid2"><section class="hero"><span class="pill" style="justify-self:start">司会画面</span>
       <h1>日本人でも迷う、<br>ことばと文化のクイズ。</h1>
-      <p style="margin:0;font-size:18px">${LOCAL?"チームを登録して、ジャンルと問題数を選んでスタート！":"参加者はこのページのリンクをスマホで開いて、ニックネームを入れて待ちます。"}</p>
+      <p style="margin:0;font-size:18px">${LOCAL?"チームを登録して、ジャンルと問題数を選んでスタート！":"参加者はこのページのリンクをスマホで開き、下の部屋コードを入れて待ちます。"}</p>
+      ${LOCAL?"":`<div class="row"><span style="font-size:20px;font-weight:700">部屋コード</span><span class="count" style="color:#fff;letter-spacing:.12em">${esc(ROOM)}</span></div>`}
       <div class="row"><span class="count" id="np">0</span><span style="font-size:20px;font-weight:700">${LOCAL?"チーム":"人が参加中"}</span></div>
       <fieldset class="opt"><legend>出題するジャンル</legend>${Object.entries(G).map(([g,t])=>`<label class="tog"><input type="checkbox" id="g_${g}" checked>${t}（${Q.filter(q=>q.g===g).length}問）</label>`).join("")}</fieldset>
       <div class="row"><label class="tog" for="cnt">問題数</label><select id="cnt"><option value="10">10問</option><option value="15">15問</option><option value="20" selected>20問</option><option value="30">30問</option><option value="all">全部</option></select>
@@ -313,40 +344,41 @@ function update(v){
 }
 
 async function setGame(g){if(busy)return;busy=true;main.querySelectorAll("button").forEach(b=>b.disabled=true);
-  try{await db.doc("game/state").set({...g,order:(g.order||[]).map(i=>Q[i].id)})}catch(e){toast("保存できませんでした。もう一度押してください");lastKey=""}
+  try{await db.doc(gp()).set({...g,host:game.host||"",order:(g.order||[]).map(i=>Q[i].id)})}catch(e){toast("保存できませんでした。もう一度押してください");lastKey=""}
   busy=false;render()}
 
 async function join(e){e.preventDefault();const name=$("nm").value.trim().slice(0,20),team=$("tm").value.trim().slice(0,20);if(!name)return;
-  $("jb").disabled=true;const old=players[uid];
-  try{if(old)await db.doc("players/"+uid).update({name,team});else await db.doc("players/"+uid).set({name,team,round:game.round,ans:{},t:Date.now()});editName=false;render()}
+  $("jb").disabled=true;const old=players[uid]&&players[uid].room===ROOM;
+  try{if(old)await db.doc("players/"+uid).update({name,team});else await db.doc("players/"+uid).set({name,team,room:ROOM,round:game.round,ans:{},t:Date.now()});editName=false;render()}
   catch(err){$("jb").disabled=false;if(err&&err.code==="invalid_argument"){canWrite=false;lastKey="";render()}else toast("参加できませんでした。もう一度試してください")}}
 
 async function answer(k){if(busy||game.phase!=="q"||myAns()!=null)return;busy=true;const qi=game.qi,key=game.round+":"+qi;picks[key]=k;update("p");
-  const me=players[uid],ref=db.doc("players/"+uid);
-  try{if(me&&me.round===game.round)await ref.update({ans:{[qi]:k}});else await ref.set({name:me?.name||"？",team:me?.team||"",round:game.round,ans:{[qi]:k},t:Date.now()})}
+  const me=players[uid]&&players[uid].room===ROOM?players[uid]:null,ref=db.doc("players/"+uid);
+  try{if(me&&me.round===game.round)await ref.update({ans:{[qi]:k}});else await ref.set({name:players[uid]?.name||"？",team:players[uid]?.team||"",room:ROOM,round:game.round,ans:{[qi]:k},t:Date.now()})}
   catch(e){delete picks[key];toast("回答を送れませんでした。もう一度タップしてください")}
   busy=false;update("p")}
 
 main.addEventListener("click",e=>{const b=e.target.closest("[data-team]");if(b&&!busy){busy=true;toggleTeam(b.dataset.team).finally(()=>busy=false)}});
+$("leave").addEventListener("click",()=>setRoom(null));
 $("viewtog").addEventListener("click",()=>{asPlayer=!asPlayer;render()});
 $("resetbtn").addEventListener("click",()=>{$("wipe").checked=false;$("dlg").style.display="grid"});
 $("dlgno").addEventListener("click",()=>$("dlg").style.display="none");
 $("dlgok").addEventListener("click",async()=>{$("dlg").style.display="none";const r=(game.round|0)+1;
-  if($("wipe").checked){for(const id of Object.keys(players)){try{await db.doc("players/"+id).delete()}catch(e){}}}
+  if($("wipe").checked&&(LOCAL||canEditA)){for(const id of Object.keys(inRoom())){try{await db.doc("players/"+id).delete()}catch(e){}}}
   await setGame({phase:"lobby",qi:0,round:r});toast("新しい大会を準備しました")});
 
 (async()=>{
-  const timer=setTimeout(()=>{if(!gameLoaded||!plLoaded)main.innerHTML='<div class="wait">データベースにつながりません。通信状況を確認してください。</div>'},10000);
+  const timer=setTimeout(()=>{if(!plLoaded)main.innerHTML='<div class="wait">データベースにつながりません。通信状況を確認してください。</div>'},10000);
   db=await window.claude?.use?.("db");user=await window.claude?.use?.("user");
   if(!db){LOCAL=true;db=localDb();isHost=true;canWrite=true;document.body.classList.add("local")}
   if(!LOCAL){try{uid=await user?.id()}catch(e){}
-  try{isHost=!!(await user?.canEdit())}catch(e){}
+  try{canEditA=!!(await user?.canEdit())}catch(e){}
   try{const c=await user?.can("data.write");if(c===false)canWrite=false}catch(e){}
   if(!uid){canWrite=false}}
-  db.doc("game/state").onSnapshot(s=>{if(s.exists){const d=s.data();const ix=Object.fromEntries(Q.map((q,i)=>[q.id,i]));const o=Array.isArray(d.order)?d.order.map(x=>ix[x]).filter(v=>v!=null):[];const od=o.length?o:Q.map((q,i)=>i).slice(0,20);game={phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(od.length-1,d.qi|0)),round:d.round|0||1,order:od,t:d.t}}
-    if(!s.metadata.fromCache||s.exists){gameLoaded=true;if(plLoaded)clearTimeout(timer)}render()},()=>{gameLoaded=true;render()});
+  if(LOCAL)subRoom();else{const m=/^#room-(\d{4})$/.exec(location.hash);let c=m?m[1]:null;if(!c)try{c=localStorage.getItem("jq-room")}catch(e){}
+    if(c)db.doc("rooms/"+c).get().then(s=>{if(s.exists)setRoom(c);else setRoom(null)},()=>setRoom(null))}
   db.collection("players").onSnapshot(s=>{const o={};for(const d of s.docs){const x=d.data();if(x&&typeof x==="object")o[d.id]=x}players=o;
-    if(!s.metadata.fromCache||s.size){plLoaded=true;if(gameLoaded)clearTimeout(timer)}render()},()=>{plLoaded=true;render()});
+    if(!s.metadata.fromCache||s.size){plLoaded=true;clearTimeout(timer)}render()},()=>{plLoaded=true;render()});
 })();
 }
 </script>
