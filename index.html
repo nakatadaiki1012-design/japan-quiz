@@ -181,7 +181,7 @@ const Q=[
 {g:"wh",img:"wh/jongmyo.jpg",cat:"世界遺産（韓国）",q:"ソウルの宗廟（チョンミョ）の正殿。何のための建物？",en:"What is the main hall of Jongmyo Shrine in Seoul for?",c:["朝鮮王朝の王と王妃の位牌をまつる","王が住んでいた宮殿","科挙（役人の試験）の会場","外国の使節をもてなす場所"],ce:["Enshrining the spirit tablets of Joseon kings and queens","The king's residence","The civil service exam hall","Hosting foreign envoys"],a:0,ex:"朝鮮王朝の王と王妃の位牌をまつる場所。横に長く延びる正殿は木造建築として東アジア最大級で、今も毎年5月に祭礼（宗廟大祭）と音楽が行われています（1995年登録）。",xe:"It enshrines the tablets of Joseon kings and queens; the royal ritual and music are still performed every May."}
 ];
 const L="▲◆●■";
-Q.forEach((q,i)=>{let x=i*7919+13;const r=()=>(x=(x*48271)%2147483647)/2147483647;const o=[0,1,2,3];for(let j=3;j>0;j--){const k=Math.floor(r()*(j+1));[o[j],o[k]]=[o[k],o[j]]}q.c=o.map(k=>q.c[k]);q.ce=o.map(k=>q.ce[k]);q.a=o.indexOf(q.a)});
+Q.forEach(q=>{let h=5381;for(const ch of q.q)h=(h*33+ch.codePointAt(0))%2147483647;q.id="q"+h.toString(36);let x=h%2147483646+1;const r=()=>(x=(x*48271)%2147483647)/2147483647;const o=[0,1,2,3];for(let j=3;j>0;j--){const k=Math.floor(r()*(j+1));[o[j],o[k]]=[o[k],o[j]]}q.c=o.map(k=>q.c[k]);q.ce=o.map(k=>q.ce[k]);q.a=o.indexOf(q.a)});
 const PHOTOS=false;const G={jp:"日本語・日本文化",cn:"中国",kr:"韓国",...(PHOTOS?{wh:"世界遺産（写真）"}:{})};Q.forEach(q=>q.g=q.g||"jp");
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -299,7 +299,7 @@ function update(v){
 }
 
 async function setGame(g){if(busy)return;busy=true;main.querySelectorAll("button").forEach(b=>b.disabled=true);
-  try{await db.doc("game/state").set(g)}catch(e){toast("保存できませんでした。もう一度押してください");lastKey=""}
+  try{await db.doc("game/state").set({...g,order:(g.order||[]).map(i=>Q[i].id)})}catch(e){toast("保存できませんでした。もう一度押してください");lastKey=""}
   busy=false;render()}
 
 async function join(e){e.preventDefault();const name=$("nm").value.trim().slice(0,20),team=$("tm").value.trim().slice(0,20);if(!name)return;
@@ -328,7 +328,7 @@ $("dlgok").addEventListener("click",async()=>{$("dlg").style.display="none";cons
   try{isHost=!!(await user?.canEdit())}catch(e){}
   try{const c=await user?.can("data.write");if(c===false)canWrite=false}catch(e){}
   if(!uid){canWrite=false}
-  db.doc("game/state").onSnapshot(s=>{if(s.exists){const d=s.data();const o=Array.isArray(d.order)?d.order.filter(i=>Number.isInteger(i)&&i>=0&&i<Q.length):[];const od=o.length?o:Q.map((q,i)=>i).slice(0,20);game={phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(od.length-1,d.qi|0)),round:d.round|0||1,order:od,t:d.t}}
+  db.doc("game/state").onSnapshot(s=>{if(s.exists){const d=s.data();const ix=Object.fromEntries(Q.map((q,i)=>[q.id,i]));const o=Array.isArray(d.order)?d.order.map(x=>ix[x]).filter(v=>v!=null):[];const od=o.length?o:Q.map((q,i)=>i).slice(0,20);game={phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(od.length-1,d.qi|0)),round:d.round|0||1,order:od,t:d.t}}
     if(!s.metadata.fromCache||s.exists){gameLoaded=true;if(plLoaded)clearTimeout(timer)}render()},()=>{gameLoaded=true;render()});
   db.collection("players").onSnapshot(s=>{const o={};for(const d of s.docs){const x=d.data();if(x&&typeof x==="object")o[d.id]=x}players=o;
     if(!s.metadata.fromCache||s.size){plLoaded=true;if(gameLoaded)clearTimeout(timer)}render()},()=>{plLoaded=true;render()});
