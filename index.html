@@ -187,7 +187,7 @@ const PHOTOS=true;const G={jp:"日本語・日本文化",cn:"中国",kr:"韓国"
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const main=$("main");
-let LOCAL=false,ROOM=null,unRoom=null,canEditA=false,db=null,user=null,uid=null,isHost=false,canWrite=true,asPlayer=false,editName=false;
+let MODE=/^#host/.test(location.hash)?"admin":"play",LOCAL=false,ROOM=null,unRoom=null,canEditA=false,db=null,user=null,uid=null,isHost=false,canWrite=true,asPlayer=false,editName=false;
 let game={phase:"lobby",qi:0,round:1,order:Q.map((q,i)=>i).slice(0,20)},players={},gameLoaded=false,plLoaded=false,lastKey="",busy=false,picks={};
 try{if(localStorage.getItem("jq-en")==="1"){$("entog").checked=true;document.body.classList.add("showen")}}catch(e){}
 $("entog").addEventListener("change",e=>{document.body.classList.toggle("showen",e.target.checked);try{localStorage.setItem("jq-en",e.target.checked?"1":"0")}catch(_){}});
@@ -208,9 +208,10 @@ function parseGame(d){const ix=Object.fromEntries(Q.map((q,i)=>[q.id,i]));const 
   return {phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(od.length-1,d.qi|0)),round:d.round|0||1,order:od,host:typeof d.host==="string"?d.host:"",t:d.t}}
 function subRoom(){unRoom?.();gameLoaded=false;lastKey="";const t=setTimeout(()=>{if(!gameLoaded)main.innerHTML='<div class="wait">データベースにつながりません。通信状況を確認してください。</div>'},10000);
   unRoom=db.doc(gp()).onSnapshot(s=>{if(s.exists)game=parseGame(s.data());if(!s.metadata.fromCache||s.exists){gameLoaded=true;clearTimeout(t)}
-    if(!LOCAL)isHost=!!uid&&game.host===uid;render()},()=>{gameLoaded=true;clearTimeout(t);render()})}
-function setRoom(c){ROOM=c;try{c?localStorage.setItem("jq-room",c):localStorage.removeItem("jq-room")}catch(e){}
-  try{history.replaceState(null,"",c?"#room-"+c:location.pathname+location.search)}catch(e){}
+    if(!LOCAL)isHost=MODE==="admin"&&canEditA;render()},()=>{gameLoaded=true;clearTimeout(t);render()})}
+const RK=()=>MODE==="admin"?"jq-hroom":"jq-room";
+function setRoom(c){ROOM=c;try{c?localStorage.setItem(RK(),c):localStorage.removeItem(RK())}catch(e){}
+  try{const h=MODE==="admin"?(c?"#host-"+c:"#host"):(c?"#room-"+c:"");history.replaceState(null,"",h||location.pathname+location.search)}catch(e){}
   asPlayer=false;editName=false;picks={};if(c)subRoom();else{unRoom?.();unRoom=null;isHost=false;game={phase:"lobby",qi:0,round:1,order:[],host:""};lastKey="";render()}}
 async function enterRoom(c){c=String(c||"").replace(/\D/g,"");if(c.length!==4){toast("4けたの数字を入れてください");return}
   try{const s=await db.doc("rooms/"+c).get();if(!s.exists){toast("その部屋は見つかりません");return}}catch(e){toast("部屋を確認できませんでした");return}
@@ -256,14 +257,14 @@ function render(){
 function build(v){
   const q=cur(),ph=game.phase;
   if(v==="room"){
-    main.innerHTML=`<div class="grid2"><section class="hero"><span class="pill" style="justify-self:start">ようこそ</span>
+    main.innerHTML=`<div class="grid2"><section class="hero"><span class="pill" style="justify-self:start">${MODE==="admin"?"管理者ページ":"参加者ページ"}</span>
       <h1>日本人でも迷う、<br>ことばと文化のクイズ。</h1>
-      <p style="margin:0;font-size:18px">司会から聞いた4けたの「部屋コード」を入れてね。<span class="en">Enter the 4-digit room code from the host.</span></p>
-      <form class="row" id="rf"><input type="text" id="rc" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" style="flex:1;font-size:28px;letter-spacing:.3em;text-align:center;max-width:220px"><button class="go" type="submit">入る / Enter</button></form></section>
-      <div class="panel"><h3>司会の方へ</h3><p style="margin-top:0">新しい部屋を作ると、4けたのコードが出ます。参加者にそのコードを伝えてください。クラスごとに別の部屋で、同時に大会ができます。</p>
-      <button class="go2" id="mk">部屋を作る（司会）</button></div></div>`;
+      <p style="margin:0;font-size:18px">${MODE==="admin"?"前に作った部屋に戻るときは、部屋コードを入れてください。":`司会から聞いた4けたの「部屋コード」を入れてね。<span class="en">Enter the 4-digit room code from the host.</span>`}</p>
+      <form class="row" id="rf" ${MODE==="admin"&&!canEditA?'style="display:none"':""}><input type="text" id="rc" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" style="flex:1;font-size:28px;letter-spacing:.3em;text-align:center;max-width:220px"><button class="go" type="submit">入る / Enter</button></form></section>
+      ${MODE==="admin"?`<div class="panel"><h3>管理者ページ</h3>${canEditA?`<p style="margin-top:0">「部屋を作る」を押すと、4けたの部屋コードが出ます。参加者には「参加者用のリンク」を送り、コードを伝えてください。クラスごとに別の部屋で、同時に大会ができます。</p>
+      <button class="go2" id="mk">部屋を作る</button>`:`<p style="margin:0">このページは管理者（編集できる人）専用です。参加する方は、管理者から届いた「参加者用のリンク」を開いてください。</p>`}</div>`:""}</div>`;
     $("rf").addEventListener("submit",e=>{e.preventDefault();enterRoom($("rc").value)});
-    $("mk").addEventListener("click",createRoom);if(!canWrite)$("mk").disabled=true;
+    const mk=$("mk");if(mk)mk.addEventListener("click",createRoom);
     return}
   if(v==="join"){const me=(players[uid]&&players[uid].room===ROOM)?players[uid]:{};
     main.innerHTML=`<div class="grid2"><section class="hero"><span class="pill" style="justify-self:start">参加受付中</span>
@@ -375,8 +376,9 @@ $("dlgok").addEventListener("click",async()=>{$("dlg").style.display="none";cons
   try{canEditA=!!(await user?.canEdit())}catch(e){}
   try{const c=await user?.can("data.write");if(c===false)canWrite=false}catch(e){}
   if(!uid){canWrite=false}}
-  if(LOCAL)subRoom();else{const m=/^#room-(\d{4})$/.exec(location.hash);let c=m?m[1]:null;if(!c)try{c=localStorage.getItem("jq-room")}catch(e){}
-    if(c)db.doc("rooms/"+c).get().then(s=>{if(s.exists)setRoom(c);else setRoom(null)},()=>setRoom(null))}
+  const route=()=>{MODE=/^#host/.test(location.hash)?"admin":"play";const m=/^#(?:room|host)-(\d{4})$/.exec(location.hash);let c=m?m[1]:null;if(!c)try{c=localStorage.getItem(RK())}catch(e){}
+    if(c)db.doc("rooms/"+c).get().then(s=>{if(s.exists)setRoom(c);else setRoom(null)},()=>setRoom(null));else setRoom(null)};
+  if(LOCAL)subRoom();else{route();addEventListener("hashchange",()=>{const want=/^#host/.test(location.hash)?"admin":"play";const m=/^#(?:room|host)-(\d{4})$/.exec(location.hash);if(want!==MODE||(m&&m[1]!==ROOM))route()})}
   db.collection("players").onSnapshot(s=>{const o={};for(const d of s.docs){const x=d.data();if(x&&typeof x==="object")o[d.id]=x}players=o;
     if(!s.metadata.fromCache||s.size){plLoaded=true;clearTimeout(timer)}render()},()=>{plLoaded=true;render()});
 })();
