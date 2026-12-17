@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ニッポン ちょいムズ クイズ大会</title>
-<meta name="claude:search" content="日本人でも迷う日本語と日本文化の4択クイズ大会アプリ。主催者が問題を出し、参加者はスマホから回答し、全員の回答と得点がひとつのデータベースで共有されてリアルタイムにランキングが出る。留学生向けの英語ヒント付き。早押しクイズ番組風・教室向けクイズ大会。">
+<meta name="claude:search" content="日本人でも迷う日本語と日本文化、中国・韓国の文化の4択クイズ大会アプリ。主催者が問題を出し、参加者はスマホから回答し、全員の回答と得点がひとつのデータベースで共有されてリアルタイムにランキングが出る。留学生向けの英語ヒント付き。早押しクイズ番組風・教室向けクイズ大会。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -84,6 +84,9 @@ body.showen .en{display:block}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:16px;z-index:8}
 .dlg>div{background:var(--bg);border-radius:18px;padding:22px;max-width:440px;display:grid;gap:14px}
 .stack-v{display:grid;gap:18px}
+.opt{border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 18px;margin:0}
+.opt legend{padding:0 6px;font-weight:700}
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:0}
 </style>
 </head>
 <body>
@@ -124,21 +127,60 @@ const Q=[
 {cat:"ことば",q:"「破天荒な人」の本来の意味は？",en:"What does \"hatenkō\" originally mean?",c:["豪快で大胆な人","乱暴でむちゃくちゃな人","誰もしなかったことを初めて成し遂げた人","天気を荒らすほど運が悪い人"],ce:["A bold, wild person","A violent, reckless person","Someone who does what no one has done before","A very unlucky person"],a:2,ex:"中国・唐の時代、合格者が出なかった土地を「天荒」と呼び、初めて合格者が出たとき「天荒を破った」と言った故事から。本来「豪快」という意味ではありません。",xe:"From a Chinese story: the first person to pass the exam from a region that never had one \"broke the tenkō\"."},
 {cat:"季節のことば",q:"「小春日和」とはいつごろの天気？",en:"When is \"koharu-biyori\" (little-spring weather)?",c:["春先の暖かい日","梅雨の晴れ間","晩秋から初冬の暖かくおだやかな日","真夏のすずしい日"],ce:["A warm day in early spring","A sunny break in the rainy season","A mild, warm day in late autumn / early winter","A cool day in midsummer"],a:2,ex:"「小春」は旧暦10月（今の11月ごろ）のこと。晩秋から初冬の、春のように暖かい日をいいます。英語の \"Indian summer\" に近い言葉です。",xe:"\"Koharu\" is the 10th lunar month (around November): a spring-like day in late autumn, like an \"Indian summer\"."},
 {cat:"ことば",q:"「監督が選手に檄を飛ばした」。「檄を飛ばす」の本来の意味は？",en:"What does \"geki o tobasu\" originally mean?",c:["大声で叱って励ます","自分の主張を広く知らせて同意や行動を求める","作戦を急いで伝える","怒ってものを投げる"],ce:["To scold and encourage loudly","To spread one's message widely and call for support","To pass on a plan quickly","To throw things in anger"],a:1,ex:"「檄」は昔の中国で人々を集めるために出した文書。本来は「自分の考えを広く知らせて、同意や決起を求める」こと。「叱って励ます」意味で使う人がとても多い言葉です。",xe:"A \"geki\" was a public manifesto in ancient China: to call people to action — not to give a pep talk."},
-{cat:"文化",q:"富士山の8合目より上の土地は、誰のもの？",en:"Who owns the land of Mt. Fuji above the 8th station?",c:["国","静岡県","山梨県と静岡県で半分ずつ","富士山本宮浅間大社（神社）"],ce:["The national government","Shizuoka Prefecture","Shared by Yamanashi and Shizuoka","Fujisan Hongū Sengen Taisha (a shrine)"],a:3,ex:"8合目より上（登山道などを除く）は、富士山本宮浅間大社の境内です。2004年に国から神社へ譲られました。",xe:"It belongs to the Fujisan Hongū Sengen Taisha shrine (transferred by the state in 2004)."}
+{cat:"文化",q:"富士山の8合目より上の土地は、誰のもの？",en:"Who owns the land of Mt. Fuji above the 8th station?",c:["国","静岡県","山梨県と静岡県で半分ずつ","富士山本宮浅間大社（神社）"],ce:["The national government","Shizuoka Prefecture","Shared by Yamanashi and Shizuoka","Fujisan Hongū Sengen Taisha (a shrine)"],a:3,ex:"8合目より上（登山道などを除く）は、富士山本宮浅間大社の境内です。2004年に国から神社へ譲られました。",xe:"It belongs to the Fujisan Hongū Sengen Taisha shrine (transferred by the state in 2004)."},
+{cat:"ことば",q:"「やおら立ち上がった」。どう立ち上がった？",en:"\"Yaora tachiagatta.\" How did the person stand up?",c:["急に","ゆっくりと","勢いよく","ふらふらと"],ce:["Suddenly","Slowly","Energetically","Unsteadily"],a:1,ex:"「やおら」は「おもむろに」と同じく「ゆっくりと」。「急に」の意味だと思っている人が多い言葉です。",xe:"\"Yaora\" means slowly, like \"omomuro ni\" — not suddenly."},
+{cat:"ことば",q:"「外は雨模様だ」の本来の意味は？",en:"\"Soto wa amemoyō da\" — what is the original meaning?",c:["今にも雨が降りそうな様子","小雨が降ったりやんだりしている","激しく雨が降っている","雨上がりで地面がぬれている"],ce:["It looks like it's about to rain","Light rain on and off","Heavy rain","It just stopped raining"],a:0,ex:"本来は「雨が降りそうな空の様子」。実際に降っている意味で使う人も増えています。",xe:"Originally: the sky looks like rain, not that it is already raining."},
+{cat:"ことば",q:"「会議の議論が煮詰まってきた」の本来の意味は？",en:"\"Giron ga nitsumatte kita\" — original meaning?",c:["話し合いが行き詰まって進まない","議論が出尽くして結論が出る段階に近づいた","議論がヒートアップしてけんかになった","議論が長引いて疲れてきた"],ce:["The discussion is stuck","The discussion is close to a conclusion","It became a fight","Everyone got tired"],a:1,ex:"煮物の汁が煮詰まるように、議論が十分にされて「結論が出る段階」になること。「行き詰まる」と思っている人が多い言葉です。",xe:"Like a sauce reducing: the discussion is ready for a conclusion — not stuck."},
+{cat:"ことば",q:"「詳しい説明は割愛します」。「割愛」の本来の意味は？",en:"What does \"katsuai\" originally mean?",c:["不要なので省く","惜しいと思いながら省く","短くまとめる","後回しにする"],ce:["To cut because it's unnecessary","To cut reluctantly, though it's valuable","To summarize","To postpone"],a:1,ex:"「愛を割く」と書くとおり、「惜しいけれど手放す・省く」こと。単に「いらないから省く」ではありません。",xe:"Literally \"cutting what you love\": omitting something reluctantly."},
+{cat:"ことば",q:"「5位に入れたら御の字だ」。「御の字」の本来の意味は？",en:"What does \"on no ji\" originally mean?",c:["まあまあ満足","大いにありがたい、十分すぎるほど結構","少し不満が残る","当たり前のこと"],ce:["Somewhat OK","Truly wonderful, more than enough","A bit disappointing","Only natural"],a:1,ex:"「御」の字をつけたいほどありがたい、という意味。「まあまあ満足」の意味で使う人が多い言葉です。",xe:"So good you'd add the honorific 御 to it: \"excellent\", not \"so-so\"."},
+{cat:"ことば",q:"「あの歌は心の琴線に触れた」。どういう意味？",en:"\"Kokoro no kinsen ni fureta\" — what does it mean?",c:["怒りを買った","深く感動させた","昔のことを思い出させた","不安にさせた"],ce:["Made someone angry","Deeply moved someone","Brought back memories","Made someone anxious"],a:1,ex:"「琴線」は心の奥の感じやすい部分のたとえ。「感動させる」ことです。「怒らせる（逆鱗に触れる）」と混同しやすい言葉です。",xe:"It means deeply moving — don't confuse it with \"gekirin ni fureru\" (to anger)."},
+{cat:"ことば",q:"「穿った見方をする」の本来の意味は？",en:"\"Ugatta mikata o suru\" — original meaning?",c:["疑ってかかる、ひねくれた見方","物事の本質を的確にとらえた見方","大ざっぱな見方","人の意見をまねした見方"],ce:["A suspicious, twisted view","A view that hits the essence","A rough view","A copied opinion"],a:1,ex:"「穿つ」は穴をあけること。本来は「隠れた本質をうまくとらえる」というほめ言葉です。「疑ってかかる」意味で使う人が多くなっています。",xe:"\"Ugatsu\" means to bore a hole: seeing through to the truth — a compliment."},
+{cat:"ことば",q:"「彼は憮然とした表情だった」。どんな表情？",en:"\"Buzen to shita hyōjō\" — what kind of face?",c:["腹を立てている","失望してぼんやりしている","得意げにしている","緊張している"],ce:["Angry","Disappointed and dazed","Proud","Nervous"],a:1,ex:"「憮然」は、失望したりあきれたりして、ぼんやりする様子。「腹を立てている」と思っている人が多い言葉です。",xe:"\"Buzen\" means disappointed and at a loss — not angry."},
+{cat:"ことわざ",q:"「一姫二太郎」の本来の意味は？",en:"What does \"ichi-hime ni-tarō\" originally mean?",c:["子どもは女の子1人と男の子2人がよい","最初は女の子、次は男の子の順に生まれると育てやすい","女の子は1人で十分","姉は弟2人分の働きをする"],ce:["One girl and two boys is ideal","A girl first, then a boy, is easiest to raise","One girl is enough","An older sister works as hard as two brothers"],a:1,ex:"「一」と「二」は順番のこと。最初は育てやすい女の子、次に男の子がよい、という意味。人数のことではありません。",xe:"\"One\" and \"two\" are the order of birth, not the number of children."},
+{cat:"ことば",q:"「なおざり」の意味は？（「おざなり」とのちがいに注意）",en:"What does \"naozari\" mean? (Careful: different from \"ozanari\")",c:["その場しのぎで、いいかげんにやる","いいかげんにして、ほうっておく（何もしない）","ていねいにやり直す","人にまかせる"],ce:["Doing it half-heartedly","Neglecting it, leaving it undone","Carefully redoing it","Leaving it to others"],a:1,ex:"「なおざり」は手をつけずにほうっておくこと。「おざなり」は、いいかげんにでも一応はやること。似ていますが別の言葉です。",xe:"\"Naozari\" = neglect, do nothing. \"Ozanari\" = do it carelessly."},
+{cat:"読み方",q:"本の最初にある「凡例」。読み方は？",en:"How do you read 凡例 (the explanatory notes at the start of a book)?",c:["ぼんれい","はんれい","ぼんれつ","はんれつ"],ce:["bonrei","hanrei","bonretsu","hanretsu"],a:1,ex:"「はんれい」と読みます。辞書や地図の使い方の説明のことです。「凡」を「はん」と読む珍しい例です。",xe:"It's \"hanrei\"."},
+{cat:"読み方",q:"駐車場の看板「月極」。読み方は？",en:"How do you read 月極 on parking lot signs?",c:["げっきょく","つきぎめ","つききょく","げつごく"],ce:["gekkyoku","tsukigime","tsukikyoku","getsugoku"],a:1,ex:"「つきぎめ」（月ぎめ契約）。「月極」という会社がたくさんあると思っていた、という人もいます。",xe:"\"Tsukigime\" — monthly contract. Some people think it's a big company's name!"},
+{cat:"敬語",q:"お店の人がお客様に言うとき、正しいのは？",en:"Which is correct for a shop clerk speaking to a customer?",c:["詳しくは受付で伺ってください","詳しくは受付でお尋ねください","詳しくは受付で伺わせてください","詳しくは受付でお伺いしてください"],ce:["(humble verb for the customer — wrong)","(correct honorific)","(wrong)","(wrong)"],a:1,ex:"「伺う」は自分がへりくだる謙譲語なので、お客様の動作には使いません。お客様には尊敬語の「お尋ねになる・お尋ねください」を使います。",xe:"\"Ukagau\" is humble (for yourself). For a customer, use \"otazune kudasai\"."},
+{cat:"数え方",q:"スーパーで売っているイカ（食材）の伝統的な数え方は？",en:"What is the traditional counter for squid sold as food?",c:["一匹","一尾","一杯","一本"],ce:["-hiki","-bi","-hai (cup)","-hon"],a:2,ex:"食材のイカやカニは「杯（はい）」で数えます。胴の形が入れ物に似ているからとも。泳いでいるときは「匹」。",xe:"Squid and crab as food are counted with \"-hai\" (cups)."},
+{cat:"数え方",q:"ようかん（羊羹）1本の伝統的な数え方は？",en:"What is the traditional counter for a bar of yōkan (sweet bean jelly)?",c:["一棹（ひとさお）","一枚","一切れ","一丁"],ce:["hito-sao","ichi-mai","hito-kire","icchō"],a:0,ex:"ようかんは、たんすと同じ「棹」で数えます。細長い箱型が棹に似ているから。切り分けたものは「切れ」。",xe:"Like a tansu, a whole bar of yōkan is counted with \"sao\"."},
+{cat:"文化",q:"贈り物に付ける「のし（熨斗）」。もともとは何？",en:"What was \"noshi\" (the decoration on gifts) originally?",c:["干したアワビ","干した昆布","紅白の紙","松の葉"],ce:["Dried abalone","Dried kelp","Red and white paper","Pine needles"],a:0,ex:"アワビを薄くのばして干した「熨斗鮑（のしあわび）」が始まり。縁起のよい贈り物として添えられていました。",xe:"It started as thin strips of dried abalone, a lucky gift."},
+{cat:"文化",q:"結婚祝いのご祝儀袋。ふさわしい水引の結び方は？",en:"For a wedding gift envelope, which mizuhiki (cord) knot is right?",c:["蝶結び","結び切り","黒白の結び切り","水引は付けない"],ce:["Bow knot","Tight knot that can't be untied","Black-and-white tight knot","No cord"],a:1,ex:"結婚は「一度きり」がよいので、ほどけない「結び切り」（あわじ結びも）。蝶結びは何度あってもうれしい出産などに。黒白はお葬式用です。",xe:"Weddings should happen once, so use a knot that can't be untied. Bows are for repeatable joys like births."},
+{cat:"ことば",q:"「ら抜き言葉」はどれ？",en:"Which one is \"ra-nuki\" (dropping \"ra\") Japanese?",c:["行ける","来れる","書ける","読める"],ce:["ikeru","koreru","kakeru","yomeru"],a:1,ex:"「来る」の可能の形は本来「来られる」。「来れる」は「ら」が抜けた形です。「行ける・書ける・読める」はもともと正しい形です。",xe:"The proper potential form of \"kuru\" is \"korareru\"; \"koreru\" drops the \"ra\"."},
+{cat:"読み方",q:"「海月」の読み方は？",en:"How do you read 海月 (\"sea moon\")?",c:["ひとで","くらげ","うに","なまこ"],ce:["starfish","jellyfish","sea urchin","sea cucumber"],a:1,ex:"「くらげ」。海に浮かぶ月のように見えるから。ひとでは「海星」、うには「海胆」、なまこは「海鼠」と書きます。",xe:"Jellyfish — it floats like a moon in the sea."},
+{cat:"ことば",q:"「にやける」の本来の意味は？",en:"What does \"niyakeru\" originally mean?",c:["にやにや笑う","男性がなよなよして色っぽい様子","照れて赤くなる","うそをついてごまかす"],ce:["To grin","(Of a man) to act effeminate and flirty","To blush","To lie"],a:1,ex:"「若気（にやけ）」から来た言葉で、本来は男性がなよなよと色っぽくふるまうこと。「にやにや笑う」の意味で使う人がとても多い言葉です。",xe:"Originally a man acting effeminate — not grinning."},
+{g:"cn",cat:"中国",q:"中国語で「手紙（手纸）」といえば、何のこと？",en:"In Chinese, what is 手纸 (\"tegami\" in Japanese)?",c:["手紙（レター）","トイレットペーパー","手袋","手帳"],ce:["A letter","Toilet paper","Gloves","A notebook"],a:1,ex:"中国語の「手纸（shǒuzhǐ）」はトイレットペーパー。手紙は「信（xìn）」と言います。同じ漢字でも意味がちがいます。",xe:"手纸 means toilet paper; a letter is 信."},
+{g:"cn",cat:"中国",q:"中国語で「汽車（汽车）」は何？",en:"In Chinese, what is 汽车?",c:["蒸気機関車","電車","自動車","バス"],ce:["Steam train","Train","Car","Bus"],a:2,ex:"「汽车（qìchē）」は自動車のこと。電車・列車は「火车（huǒchē）」と言います。",xe:"汽车 is a car; a train is 火车."},
+{g:"cn",cat:"中国",q:"中国（大陸）で「愛人（爱人）」と言うと、ふつう誰のこと？",en:"In mainland Chinese, who is usually called 爱人?",c:["恋人","配偶者（夫・妻）","不倫相手","親友"],ce:["Boyfriend/girlfriend","Spouse","Secret lover","Best friend"],a:1,ex:"中国語の「爱人（àiren）」は自分の夫や妻のこと。日本語の「愛人」とはまったくちがうので注意！",xe:"爱人 means one's husband or wife — very different from Japanese!"},
+{g:"cn",cat:"中国",q:"中国で特に縁起がよいとされる数字は？",en:"Which number is considered especially lucky in China?",c:["4","7","8","9"],ce:["4","7","8","9"],a:2,ex:"「八（bā）」が「発（發 fā・お金がもうかる）」に音が似ているので大人気。北京オリンピックの開会式も2008年8月8日午後8時8分に始まりました。",xe:"8 sounds like 发 (to get rich). The Beijing Olympics opened on 8/8/2008 at 8:08 pm."},
+{g:"cn",cat:"中国",q:"中国で、贈り物として避けたほうがよいとされるものは？",en:"Which gift is traditionally avoided in China?",c:["お茶","置き時計","お酒","果物"],ce:["Tea","A clock","Liquor","Fruit"],a:1,ex:"「時計を贈る（送钟 sòng zhōng）」が「最期を看取る（送终 sòng zhōng）」と同じ音になるため、縁起が悪いとされます。",xe:"\"Giving a clock\" (送钟) sounds the same as \"attending someone's death\" (送终)."},
+{g:"cn",cat:"中国",q:"中国の中秋節（旧暦8月15日）に家族で食べるお菓子は？",en:"What sweet do families eat at the Mid-Autumn Festival in China?",c:["月餅","肉まん","ごま団子","杏仁豆腐"],ce:["Mooncakes","Steamed buns","Sesame balls","Almond jelly"],a:0,ex:"丸い月餅は満月と「家族円満」の象徴。家族で集まって月を見ながら食べます。",xe:"Round mooncakes symbolize the full moon and family unity."},
+{g:"cn",cat:"中国",q:"「麻婆豆腐」の「麻婆」は、もともとどういう意味？",en:"What does 麻婆 in \"mapo tofu\" originally mean?",c:["しびれる辛さのおばあさん","あばたのあるおばあさん","麻の服を着たおばあさん","馬に乗ったおばあさん"],ce:["A grandma of numbing spice","A pockmarked grandma","A grandma in linen clothes","A grandma on a horse"],a:1,ex:"清の時代、四川省成都の店で、顔にあばた（麻）のある陳おばあさん（陳麻婆）が作った料理だから、と言われています。",xe:"Named after a pockmarked (麻) old woman, Grandma Chen, in Chengdu."},
+{g:"cn",cat:"中国",q:"中国の北方で、春節（旧正月）の大みそかに家族で作って食べる定番は？",en:"In northern China, what do families make and eat on Lunar New Year's Eve?",c:["焼き餃子","水餃子","チャーハン","ラーメン"],ce:["Pan-fried dumplings","Boiled dumplings","Fried rice","Ramen"],a:1,ex:"春節の定番は水餃子。形が昔のお金（銀の塊）に似ていて縁起がよいとされます。中国では餃子といえば水餃子が主流です。",xe:"Boiled dumplings, shaped like old silver ingots — a sign of wealth."},
+{g:"kr",cat:"韓国",q:"韓国で、目上の人と一緒にお酒を飲むときのマナーは？",en:"In Korea, what is the manner when drinking with an older person?",c:["目を見ながら一気に飲む","顔を横に向けて、口元を隠して飲む","相手より先に飲み干す","立ち上がって飲む"],ce:["Look at them and drink it all","Turn your face aside and cover your mouth","Finish before them","Stand up to drink"],a:1,ex:"目上の人の前では、顔を横に向けて手で口元を隠しながら飲むのが礼儀。お酒をつぐときや受けるときも両手を使います。",xe:"Turn your head away and cover your mouth; pour and receive with both hands."},
+{g:"kr",cat:"韓国",q:"韓国の食事で、ご飯茶碗はどうするのがマナー？",en:"In Korean table manners, what do you do with your rice bowl?",c:["手に持って食べる","テーブルに置いたまま食べる","ひざの上に置く","ふたをして食べる"],ce:["Hold it up","Leave it on the table","Put it on your lap","Cover it with a lid"],a:1,ex:"日本とは逆で、韓国では茶碗を持ち上げずにテーブルに置いたまま食べます。持ち上げるのは行儀が悪いとされます。",xe:"Opposite of Japan: keep the bowl on the table."},
+{g:"kr",cat:"韓国",q:"韓国でご飯（白米）を食べるとき、主に使う道具は？",en:"In Korea, what do people mainly use to eat rice?",c:["箸","スプーン","手","フォーク"],ce:["Chopsticks","A spoon","Hands","A fork"],a:1,ex:"ご飯や汁物はスプーン（スッカラ）、おかずは箸（チョッカラ）。韓国の箸とスプーンは金属製のことが多いです。",xe:"Rice and soup with a spoon, side dishes with chopsticks — often metal."},
+{g:"kr",cat:"韓国",q:"韓国の文字「ハングル」を作らせた王は？",en:"Which king created the Korean alphabet, Hangul?",c:["世宗（セジョン）大王","広開土王","李成桂","太祖王建"],ce:["King Sejong the Great","King Gwanggaeto","Yi Seong-gye","Taejo Wang Geon"],a:0,ex:"朝鮮王朝の第4代王・世宗大王が1443年に作らせ、1446年に「訓民正音」として公布しました。1万ウォン札にも描かれています。",xe:"King Sejong made it (proclaimed in 1446). He's on the 10,000-won note."},
+{g:"kr",cat:"韓国",q:"韓国で誕生日の朝に食べる定番のスープは？",en:"What soup do Koreans traditionally eat on their birthday?",c:["参鶏湯（サムゲタン）","わかめスープ（ミヨックク）","キムチチゲ","テンジャンチゲ"],ce:["Samgyetang","Seaweed soup (miyeok-guk)","Kimchi stew","Soybean paste stew"],a:1,ex:"出産後のお母さんが体の回復のために飲むわかめスープ。生んでくれた母に感謝して誕生日にも食べます。",xe:"Mothers eat seaweed soup after giving birth, so it's eaten on birthdays too."},
+{g:"kr",cat:"韓国",q:"韓国語の「약속（ヤクソク）」の意味は？",en:"What does Korean 약속 (yaksok) mean?",c:["薬","約束","役所","野菜"],ce:["Medicine","Promise","City office","Vegetables"],a:1,ex:"「約束」の漢字語で、日本語とほぼ同じ発音。ほかにも「무리（ムリ）＝無理」「기분（キブン）＝気分」など、似ている言葉がたくさんあります。",xe:"It comes from the same kanji word 約束. Many words sound alike, e.g. muri, gibun."},
+{g:"kr",cat:"韓国",q:"昔からの韓国の年齢の数え方（数え年）では、生まれた時点で何歳？",en:"In the traditional Korean way of counting age, how old is a newborn?",c:["0歳","1歳","2歳","生まれた月による"],ce:["0","1","2","Depends on the month"],a:1,ex:"生まれた時点で1歳、お正月が来るたびに1歳増えます。ただし2023年6月から、法律や行政では日本と同じ満年齢に統一されました。",xe:"A newborn is 1 and everyone ages on New Year. Since June 2023, official age uses the international system."},
+{g:"kr",cat:"韓国",q:"韓国の国旗の名前は？",en:"What is the Korean flag called?",c:["太極旗（テグッキ）","日章旗","青天白日旗","五星紅旗"],ce:["Taegukgi","Nisshōki","Blue Sky White Sun flag","Five-star Red flag"],a:0,ex:"真ん中の赤と青の円は「太極（陰と陽）」、四すみの黒い線（卦）は天・地・水・火を表します。",xe:"The red-blue circle is yin and yang; the four trigrams stand for heaven, earth, water and fire."}
 ];
 const L="▲◆●■";
 Q.forEach((q,i)=>{let x=i*7919+13;const r=()=>(x=(x*48271)%2147483647)/2147483647;const o=[0,1,2,3];for(let j=3;j>0;j--){const k=Math.floor(r()*(j+1));[o[j],o[k]]=[o[k],o[j]]}q.c=o.map(k=>q.c[k]);q.ce=o.map(k=>q.ce[k]);q.a=o.indexOf(q.a)});
+const G={jp:"日本語・日本文化",cn:"中国",kr:"韓国"};Q.forEach(q=>q.g=q.g||"jp");
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const main=$("main");
 let db=null,user=null,uid=null,isHost=false,canWrite=true,asPlayer=false,editName=false;
-let game={phase:"lobby",qi:0,round:1},players={},gameLoaded=false,plLoaded=false,lastKey="",busy=false,picks={};
+let game={phase:"lobby",qi:0,round:1,order:Q.map((q,i)=>i).slice(0,20)},players={},gameLoaded=false,plLoaded=false,lastKey="",busy=false,picks={};
 try{if(localStorage.getItem("jq-en")==="1"){$("entog").checked=true;document.body.classList.add("showen")}}catch(e){}
 $("entog").addEventListener("change",e=>{document.body.classList.toggle("showen",e.target.checked);try{localStorage.setItem("jq-en",e.target.checked?"1":"0")}catch(_){}});
 
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3500)}
-function asked(){return game.phase==="lobby"?0:game.phase==="q"?game.qi:Math.min(game.qi+1,Q.length)}
-function score(p){if(!p||p.round!==game.round||!p.ans)return 0;let s=0;for(let i=0;i<asked();i++)if(p.ans[i]===Q[i].a)s++;return s}
+function N(){return game.order.length}
+function cur(){return Q[game.order[game.qi]]||Q[0]}
+function asked(){return game.phase==="lobby"?0:game.phase==="q"?game.qi:Math.min(game.qi+1,N())}
+function score(p){if(!p||p.round!==game.round||!p.ans)return 0;let s=0;for(let i=0;i<asked();i++)if(p.ans[i]===Q[game.order[i]]?.a)s++;return s}
 function ranking(){return Object.entries(players).map(([id,p])=>({id,name:String(p.name||"？"),team:String(p.team||""),s:score(p)})).sort((a,b)=>b.s-a.s||a.name.localeCompare(b.name,"ja"))}
 function places(list){let last=-1,pl=0;return list.map((r,i)=>{if(r.s!==last){pl=i+1;last=r.s}return {...r,pl}})}
 function rankHTML(n){const r=places(ranking()).slice(0,n);if(!r.length)return '<p class="note">まだ参加者がいません</p>';
@@ -149,7 +191,7 @@ function teamHTML(){const m={};for(const r of ranking()){if(!r.team)continue;(m[
 function answered(){let n=0;for(const p of Object.values(players))if(p.round===game.round&&p.ans&&p.ans[game.qi]!=null)n++;return n}
 function dist(){const d=[0,0,0,0];for(const p of Object.values(players))if(p.round===game.round&&p.ans){const v=p.ans[game.qi];if(v>=0&&v<4)d[v]++}return d}
 function myAns(){const k=game.round+":"+game.qi;const me=players[uid];if(me&&me.round===game.round&&me.ans&&me.ans[game.qi]!=null)return me.ans[game.qi];return picks[k]}
-function qHead(q,i){return `<div class="meta"><span class="pill">第${i+1}問 / ${Q.length}</span><span class="pill ai">${esc(q.cat)}</span></div>
+function qHead(q,i){return `<div class="meta"><span class="pill">第${i+1}問 / ${N()}</span><span class="pill ai">${esc(q.cat)}</span></div>
   <h2 class="qtext">${esc(q.q)}<span class="en">${esc(q.en)}</span></h2>`}
 function chHTML(q,cls,btn){return '<div class="choices">'+q.c.map((c,k)=>`<${btn?"button":"div"} class="ch k${k}" data-k="${k}"><b>${L[k]}</b><span>${esc(c)}<span class="en">${esc(q.ce[k])}</span></span><span class="n" data-n="${k}"></span></${btn?"button":"div"}>`).join("")+"</div>"}
 function exHTML(q){return `<div class="ex"><b>正解：${L[q.a]} ${esc(q.c[q.a])}</b><br>${esc(q.ex)}<span class="en">${esc(q.xe)}</span></div>`}
@@ -166,11 +208,11 @@ function render(){
 }
 
 function build(v){
-  const q=Q[game.qi],ph=game.phase;
+  const q=cur(),ph=game.phase;
   if(v==="join"){const me=players[uid]||{};
     main.innerHTML=`<div class="grid2"><section class="hero"><span class="pill" style="justify-self:start">参加受付中</span>
-      <h1>日本人でも迷う、<br>日本語と日本文化のクイズ。</h1>
-      <p style="margin:0;font-size:18px">留学生も日本人も、同じスタートライン。全${Q.length}問、4択です。<span class="en">Japanese language & culture quiz that even native speakers find tricky. ${Q.length} questions, 4 choices each. Turn on "English hints" at the top!</span></p></section>
+      <h1>日本人でも迷う、<br>ことばと文化のクイズ。</h1>
+      <p style="margin:0;font-size:18px">留学生も日本人も、同じスタートライン。全問4択です。<span class="en">Japanese language & culture quiz that even native speakers find tricky. 4 choices each. Turn on "English hints" at the top!</span></p></section>
       <form class="form panel" id="jf"><h2>エントリー<span class="en">Join the quiz</span></h2>
       <label for="nm">ニックネーム<span class="en">Nickname</span></label><input type="text" id="nm" maxlength="20" required autocomplete="off" value="${esc(me.name||"")}">
       <label for="tm">チーム名（なくてもOK）<span class="en">Team name (optional)</span></label><input type="text" id="tm" maxlength="20" autocomplete="off" value="${esc(me.team||"")}">
@@ -181,15 +223,18 @@ function build(v){
     return}
   if(v==="h"){
     if(ph==="lobby")main.innerHTML=`<div class="grid2"><section class="hero"><span class="pill" style="justify-self:start">司会画面</span>
-      <h1>日本人でも迷う、<br>日本語と日本文化のクイズ。</h1>
-      <p style="margin:0;font-size:18px">参加者はこのページのリンクをスマホで開いて、ニックネームを入れて待ちます。全${Q.length}問。</p>
+      <h1>日本人でも迷う、<br>ことばと文化のクイズ。</h1>
+      <p style="margin:0;font-size:18px">参加者はこのページのリンクをスマホで開いて、ニックネームを入れて待ちます。</p>
       <div class="row"><span class="count" id="np">0</span><span style="font-size:20px;font-weight:700">人が参加中</span></div>
+      <fieldset class="opt"><legend>出題するジャンル</legend>${Object.entries(G).map(([g,t])=>`<label class="tog"><input type="checkbox" id="g_${g}" checked>${t}（${Q.filter(q=>q.g===g).length}問）</label>`).join("")}</fieldset>
+      <div class="row"><label class="tog" for="cnt">問題数</label><select id="cnt"><option value="10">10問</option><option value="15">15問</option><option value="20" selected>20問</option><option value="30">30問</option><option value="all">全部</option></select>
+      <span class="note" style="color:#c9d4f0">選んだジャンルからランダムに出題</span></div>
       <div class="row"><button class="go" id="start">第1問を出す</button></div></section>
       <div class="panel"><h3>参加者</h3><div class="chips" id="chips"></div></div></div>`;
     else if(ph==="q")main.innerHTML=`<div class="qbox">${qHead(q,game.qi)}<div class="timer"><i></i></div>${chHTML(q)}
       <div class="row"><span class="count" id="na">0</span><span style="font-size:20px;font-weight:700" id="nt"></span><span style="flex:1"></span><button class="go" id="reveal">締め切って正解発表</button></div></div>`;
     else if(ph==="reveal")main.innerHTML=`<div class="grid2"><div class="qbox">${qHead(q,game.qi)}${chHTML(q)}${exHTML(q)}
-      <div class="row"><button class="go" id="next">${game.qi+1<Q.length?`第${game.qi+2}問へ`:"最終結果へ"}</button>${game.qi+1<Q.length?'<button class="ghost" id="finish">ここで終了して結果発表</button>':""}</div></div>
+      <div class="row"><button class="go" id="next">${game.qi+1<N()?`第${game.qi+2}問へ`:"最終結果へ"}</button>${game.qi+1<N()?'<button class="ghost" id="finish">ここで終了して結果発表</button>':""}</div></div>
       <div class="stack-v"><div class="panel"><h3>ランキング</h3><div id="rk"></div></div><div id="tk"></div></div></div>`;
     else main.innerHTML=`<div class="grid2"><div class="stack-v"><section class="hero"><span class="pill" style="justify-self:start">最終結果</span><h1>おつかれさまでした！</h1><p style="margin:0;font-size:18px">全${asked()}問の結果です。<span class="en">Final results</span></p></section>
       <div class="panel"><h3>個人ランキング</h3><div id="rk"></div></div></div><div id="tk"></div></div>`;
@@ -205,15 +250,19 @@ function build(v){
   }
   main.querySelectorAll("button.ch").forEach(b=>b.addEventListener("click",()=>answer(+b.dataset.k)));
   const on=(id,f)=>{const e=$(id);if(e)e.addEventListener("click",f)};
-  on("start",()=>setGame({phase:"q",qi:0,round:game.round,t:Date.now()}));
+  on("start",()=>{const gs=Object.keys(G).filter(g=>$("g_"+g).checked);const pool=Q.map((q,i)=>i).filter(i=>gs.includes(Q[i].g));
+    if(!pool.length){toast("ジャンルを1つ以上選んでください");return}
+    for(let j=pool.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[pool[j],pool[k]]=[pool[k],pool[j]]}
+    const n=$("cnt").value==="all"?pool.length:Math.min(+$("cnt").value,pool.length);
+    setGame({phase:"q",qi:0,round:game.round,order:pool.slice(0,n),t:Date.now()})});
   on("reveal",()=>setGame({...game,phase:"reveal"}));
-  on("next",()=>setGame(game.qi+1<Q.length?{phase:"q",qi:game.qi+1,round:game.round,t:Date.now()}:{...game,phase:"end"}));
+  on("next",()=>setGame(game.qi+1<N()?{...game,phase:"q",qi:game.qi+1,t:Date.now()}:{...game,phase:"end"}));
   on("finish",()=>setGame({...game,phase:"end"}));
   on("ren",()=>{editName=true;render()});
 }
 
 function update(v){
-  const q=Q[game.qi],ph=game.phase,me=players[uid];
+  const q=cur(),ph=game.phase,me=players[uid];
   const n=Object.keys(players).length;
   if($("np"))$("np").textContent=n;
   if($("chips"))$("chips").innerHTML=Object.values(players).map(p=>`<span>${esc(p.name)}${p.team?" · "+esc(p.team):""}</span>`).join("")||'<span class="note" style="border:0">まだいません</span>';
@@ -263,7 +312,7 @@ $("dlgok").addEventListener("click",async()=>{$("dlg").style.display="none";cons
   try{isHost=!!(await user?.canEdit())}catch(e){}
   try{const c=await user?.can("data.write");if(c===false)canWrite=false}catch(e){}
   if(!uid){canWrite=false}
-  db.doc("game/state").onSnapshot(s=>{if(s.exists){const d=s.data();game={phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(Q.length-1,d.qi|0)),round:d.round|0||1,t:d.t}}
+  db.doc("game/state").onSnapshot(s=>{if(s.exists){const d=s.data();const o=Array.isArray(d.order)?d.order.filter(i=>Number.isInteger(i)&&i>=0&&i<Q.length):[];const od=o.length?o:Q.map((q,i)=>i).slice(0,20);game={phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(od.length-1,d.qi|0)),round:d.round|0||1,order:od,t:d.t}}
     if(!s.metadata.fromCache||s.exists){gameLoaded=true;if(plLoaded)clearTimeout(timer)}render()},()=>{gameLoaded=true;render()});
   db.collection("players").onSnapshot(s=>{const o={};for(const d of s.docs){const x=d.data();if(x&&typeof x==="object")o[d.id]=x}players=o;
     if(!s.metadata.fromCache||s.size){plLoaded=true;if(gameLoaded)clearTimeout(timer)}render()},()=>{plLoaded=true;render()});
