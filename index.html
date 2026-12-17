@@ -186,11 +186,21 @@ const PHOTOS=true;const G={jp:"日本語・日本文化",cn:"中国",kr:"韓国"
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const main=$("main");
-let db=null,user=null,uid=null,isHost=false,canWrite=true,asPlayer=false,editName=false;
+let LOCAL=false,db=null,user=null,uid=null,isHost=false,canWrite=true,asPlayer=false,editName=false;
 let game={phase:"lobby",qi:0,round:1,order:Q.map((q,i)=>i).slice(0,20)},players={},gameLoaded=false,plLoaded=false,lastKey="",busy=false,picks={};
 try{if(localStorage.getItem("jq-en")==="1"){$("entog").checked=true;document.body.classList.add("showen")}}catch(e){}
 $("entog").addEventListener("change",e=>{document.body.classList.toggle("showen",e.target.checked);try{localStorage.setItem("jq-en",e.target.checked?"1":"0")}catch(_){}});
 
+function localDb(){let st={};try{st=JSON.parse(localStorage.getItem("jq-local")||"{}")}catch(e){}
+  const subs=[],save=()=>{try{localStorage.setItem("jq-local",JSON.stringify(st))}catch(e){};setTimeout(()=>subs.forEach(f=>f()),0)};
+  const mg=(a,b)=>{for(const k in b){const v=b[k];if(v&&typeof v==="object"&&!Array.isArray(v))a[k]=mg({...(a[k]||{})},v);else a[k]=v}return a};
+  const snap=p=>({id:p.split("/").pop(),exists:p in st,data:()=>st[p],metadata:{fromCache:false}});
+  return{doc:p=>({set:async d=>{st[p]=JSON.parse(JSON.stringify(d));save()},update:async d=>{st[p]=mg({...st[p]},JSON.parse(JSON.stringify(d)));save()},delete:async()=>{delete st[p];save()},
+      onSnapshot(n){const f=()=>n(snap(p));subs.push(f);setTimeout(f,0)}}),
+    collection:c=>({onSnapshot(n){const f=()=>{const docs=Object.keys(st).filter(k=>k.startsWith(c+"/")).map(snap);n({docs,size:docs.length,metadata:{fromCache:false}})};subs.push(f);setTimeout(f,0)}})}}
+async function toggleTeam(id){const q=cur(),t=players[id];if(!t)return;
+  if(t.round!==game.round)await db.doc("players/"+id).set({name:t.name,team:"",round:game.round,ans:{[game.qi]:q.a}});
+  else await db.doc("players/"+id).update({ans:{[game.qi]:t.ans&&t.ans[game.qi]===q.a?-1:q.a}})}
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3500)}
 function N(){return game.order.length}
 function cur(){return Q[game.order[game.qi]]||Q[0]}
@@ -217,7 +227,7 @@ function render(){
   const host=isHost&&!asPlayer, me=players[uid];
   const view=host?"h":(!me||editName)?"join":"p";
   const key=[view,game.phase,game.qi,game.round].join("|");
-  $("viewtog").hidden=!isHost;$("resetbtn").hidden=!isHost;
+  $("viewtog").hidden=!isHost||LOCAL;$("resetbtn").hidden=!isHost;
   $("viewtog").textContent=asPlayer?"司会画面にもどる":"プレイヤー画面で見る";
   if(key!==lastKey){lastKey=key;build(view)}
   update(view);
@@ -240,18 +250,19 @@ function build(v){
   if(v==="h"){
     if(ph==="lobby")main.innerHTML=`<div class="grid2"><section class="hero"><span class="pill" style="justify-self:start">司会画面</span>
       <h1>日本人でも迷う、<br>ことばと文化のクイズ。</h1>
-      <p style="margin:0;font-size:18px">参加者はこのページのリンクをスマホで開いて、ニックネームを入れて待ちます。</p>
-      <div class="row"><span class="count" id="np">0</span><span style="font-size:20px;font-weight:700">人が参加中</span></div>
+      <p style="margin:0;font-size:18px">${LOCAL?"チームを登録して、ジャンルと問題数を選んでスタート！":"参加者はこのページのリンクをスマホで開いて、ニックネームを入れて待ちます。"}</p>
+      <div class="row"><span class="count" id="np">0</span><span style="font-size:20px;font-weight:700">${LOCAL?"チーム":"人が参加中"}</span></div>
       <fieldset class="opt"><legend>出題するジャンル</legend>${Object.entries(G).map(([g,t])=>`<label class="tog"><input type="checkbox" id="g_${g}" checked>${t}（${Q.filter(q=>q.g===g).length}問）</label>`).join("")}</fieldset>
       <div class="row"><label class="tog" for="cnt">問題数</label><select id="cnt"><option value="10">10問</option><option value="15">15問</option><option value="20" selected>20問</option><option value="30">30問</option><option value="all">全部</option></select>
       <span class="note" style="color:#c9d4f0">選んだジャンルからランダムに出題</span></div>
       <div class="row"><button class="go" id="start">第1問を出す</button></div></section>
-      <div class="panel"><h3>参加者</h3><div class="chips" id="chips"></div></div></div>`;
+      <div class="panel">${LOCAL?`<h3>チーム</h3><p class="note" style="margin-top:0">1台モード：この画面をみんなで見て、チームごとに答えます。正解発表のときに、正解したチームを押して点数をつけます。</p>
+      <form class="row" id="tf" style="margin-bottom:10px"><input type="text" id="tn" maxlength="20" placeholder="チーム名" style="flex:1"><button class="go2" type="submit">追加</button></form>`:"<h3>参加者</h3>"}<div class="chips" id="chips"></div></div></div>`;
     else if(ph==="q")main.innerHTML=`<div class="qbox">${qHead(q,game.qi)}<div class="timer"><i></i></div>${chHTML(q)}
-      <div class="row"><span class="count" id="na">0</span><span style="font-size:20px;font-weight:700" id="nt"></span><span style="flex:1"></span><button class="go" id="reveal">締め切って正解発表</button></div></div>`;
+      <div class="row">${LOCAL?'<span style="font-size:20px;font-weight:700">チームで相談して答えよう！</span>':'<span class="count" id="na">0</span><span style="font-size:20px;font-weight:700" id="nt"></span>'}<span style="flex:1"></span><button class="go" id="reveal">締め切って正解発表</button></div></div>`;
     else if(ph==="reveal")main.innerHTML=`<div class="grid2"><div class="qbox">${qHead(q,game.qi)}${chHTML(q)}${exHTML(q)}
       <div class="row"><button class="go" id="next">${game.qi+1<N()?`第${game.qi+2}問へ`:"最終結果へ"}</button>${game.qi+1<N()?'<button class="ghost" id="finish">ここで終了して結果発表</button>':""}</div></div>
-      <div class="stack-v"><div class="panel"><h3>ランキング</h3><div id="rk"></div></div><div id="tk"></div></div></div>`;
+      <div class="stack-v">${LOCAL?'<div class="panel"><h3>正解したチームを押してください</h3><div class="chips" id="tj"></div></div>':""}<div class="panel"><h3>ランキング</h3><div id="rk"></div></div><div id="tk"></div></div></div>`;
     else main.innerHTML=`<div class="grid2"><div class="stack-v"><section class="hero"><span class="pill" style="justify-self:start">最終結果</span><h1>おつかれさまでした！</h1><p style="margin:0;font-size:18px">全${asked()}問の結果です。<span class="en">Final results</span></p></section>
       <div class="panel"><h3>個人ランキング</h3><div id="rk"></div></div></div><div id="tk"></div></div>`;
   } else {
@@ -275,12 +286,15 @@ function build(v){
   on("next",()=>setGame(game.qi+1<N()?{...game,phase:"q",qi:game.qi+1,t:Date.now()}:{...game,phase:"end"}));
   on("finish",()=>setGame({...game,phase:"end"}));
   on("ren",()=>{editName=true;render()});
+  const tf=$("tf");if(tf)tf.addEventListener("submit",async e=>{e.preventDefault();const n=$("tn").value.trim().slice(0,20);if(!n)return;$("tn").value="";
+    await db.doc("players/t"+Date.now().toString(36)).set({name:n,team:"",round:game.round,ans:{}})});
 }
 
 function update(v){
   const q=cur(),ph=game.phase,me=players[uid];
   const n=Object.keys(players).length;
   if($("np"))$("np").textContent=n;
+  if($("tj"))$("tj").innerHTML=Object.entries(players).map(([id,t])=>{const ok=t.round===game.round&&t.ans&&t.ans[game.qi]===q.a;return `<button class="${ok?"go":"ghost"}" data-team="${esc(id)}">${ok?"〇 ":""}${esc(t.name)}</button>`}).join("")||'<span class="note">チームがありません</span>';
   if($("chips"))$("chips").innerHTML=Object.values(players).map(p=>`<span>${esc(p.name)}${p.team?" · "+esc(p.team):""}</span>`).join("")||'<span class="note" style="border:0">まだいません</span>';
   if($("hi")&&me)$("hi").textContent=`ようこそ、${me.name}さん！`;
   if($("na")){$("na").textContent=answered();$("nt").textContent=` / ${n}人 回答済み`}
@@ -288,7 +302,7 @@ function update(v){
   if($("tk"))$("tk").innerHTML=teamHTML();
   if(ph==="reveal"){const d=dist(),m=myAns();
     main.querySelectorAll(".ch").forEach(b=>{const k=+b.dataset.k;b.classList.toggle("dim",k!==q.a);b.classList.toggle("ok",k===q.a);b.classList.toggle("mine",v!=="h"&&m===k)});
-    main.querySelectorAll("[data-n]").forEach(e=>e.textContent=d[+e.dataset.n]+"人");
+    if(!LOCAL)main.querySelectorAll("[data-n]").forEach(e=>e.textContent=d[+e.dataset.n]+"人");
     if($("jg")){const ok=m===q.a;$("jg").className="judge big "+(m==null?"":ok?"o":"x");$("jg").textContent=m==null?"時間切れ…":ok?"〇 正解！":"× ざんねん"}
   }
   if(v==="p"&&ph==="q"){const m=myAns();
@@ -313,6 +327,7 @@ async function answer(k){if(busy||game.phase!=="q"||myAns()!=null)return;busy=tr
   catch(e){delete picks[key];toast("回答を送れませんでした。もう一度タップしてください")}
   busy=false;update("p")}
 
+main.addEventListener("click",e=>{const b=e.target.closest("[data-team]");if(b&&!busy){busy=true;toggleTeam(b.dataset.team).finally(()=>busy=false)}});
 $("viewtog").addEventListener("click",()=>{asPlayer=!asPlayer;render()});
 $("resetbtn").addEventListener("click",()=>{$("wipe").checked=false;$("dlg").style.display="grid"});
 $("dlgno").addEventListener("click",()=>$("dlg").style.display="none");
@@ -323,11 +338,11 @@ $("dlgok").addEventListener("click",async()=>{$("dlg").style.display="none";cons
 (async()=>{
   const timer=setTimeout(()=>{if(!gameLoaded||!plLoaded)main.innerHTML='<div class="wait">データベースにつながりません。通信状況を確認してください。</div>'},10000);
   db=await window.claude?.use?.("db");user=await window.claude?.use?.("user");
-  if(!db){clearTimeout(timer);main.innerHTML='<div class="wait">このクイズはClaudeにサインインした状態で開いてください。<div class="en">Please sign in to Claude to join.</div></div>';return}
-  try{uid=await user?.id()}catch(e){}
+  if(!db){LOCAL=true;db=localDb();isHost=true;canWrite=true;document.body.classList.add("local")}
+  if(!LOCAL){try{uid=await user?.id()}catch(e){}
   try{isHost=!!(await user?.canEdit())}catch(e){}
   try{const c=await user?.can("data.write");if(c===false)canWrite=false}catch(e){}
-  if(!uid){canWrite=false}
+  if(!uid){canWrite=false}}
   db.doc("game/state").onSnapshot(s=>{if(s.exists){const d=s.data();const ix=Object.fromEntries(Q.map((q,i)=>[q.id,i]));const o=Array.isArray(d.order)?d.order.map(x=>ix[x]).filter(v=>v!=null):[];const od=o.length?o:Q.map((q,i)=>i).slice(0,20);game={phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(od.length-1,d.qi|0)),round:d.round|0||1,order:od,t:d.t}}
     if(!s.metadata.fromCache||s.exists){gameLoaded=true;if(plLoaded)clearTimeout(timer)}render()},()=>{gameLoaded=true;render()});
   db.collection("players").onSnapshot(s=>{const o={};for(const d of s.docs){const x=d.data();if(x&&typeof x==="object")o[d.id]=x}players=o;
