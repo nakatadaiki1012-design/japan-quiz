@@ -9,10 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0f1626);--ink:light-dark(#14203a,#eef1f8);--sub:light-dark(#55607a,#a9b3c9);
---ai:light-dark(#233a6b,#18284d);--aiInk:#fff;--shu:#e0402a;--card:light-dark(#f2f4f9,#18213a);--line:light-dark(#d9deea,#2b3656);
+--bg:#ffffff;--ink:#14203a;--sub:#55607a;--ai:#233a6b;--aiInk:#fff;--shu:#e0402a;--card:#f2f4f9;--line:#d9deea;
 --c0:#e0402a;--c1:#2b59c3;--c2:#d18a00;--c3:#1f8a70}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+@supports (color:light-dark(#000,#fff)){:root{--bg:light-dark(#ffffff,#0f1626);--ink:light-dark(#14203a,#eef1f8);--sub:light-dark(#55607a,#a9b3c9);--ai:light-dark(#233a6b,#18284d);--card:light-dark(#f2f4f9,#18213a);--line:light-dark(#d9deea,#2b3656)}}
+:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.big{font-family:"M PLUS Rounded 1c",system-ui,sans-serif;font-weight:800;line-height:1.15;margin:0}
@@ -263,7 +264,7 @@ function allShown(){return game.phase!=="end"||game.rv==null||game.rv>=steps().l
 function rankHTML(n){const r=places(ranking()).slice(0,n);if(!r.length)return '<p class="note">まだ参加者がいません</p>';
   const st=steps(),k=game.phase==="end"&&game.rv!=null?game.rv:st.length,open=st.slice(0,k),just=k>0&&k<=st.length?st[k-1]:0;
   return '<ol class="rank">'+r.map(x=>x.pl<=3&&!open.includes(x.pl)?`<li class="hid p${x.pl}"><span class="p">${x.pl}</span><span class="nm">？？？</span><span class="s">?</span></li>`:`<li class="${x.id===uid?"me ":""}p${x.pl}${game.phase==="end"&&x.pl===just?" pop":""}"><span class="p">${x.pl}</span><span class="nm">${esc(x.name)}${x.team?`<br><span class="tm">${esc(x.team)}</span>`:""}</span><span class="s">${x.s}</span></li>`).join("")+"</ol>"}
-function teamHTML(){const m={};for(const r of ranking()){if(!r.team)continue;(m[r.team]??={n:0,s:0});m[r.team].n++;m[r.team].s+=r.s}
+function teamHTML(){const m={};for(const r of ranking()){if(!r.team)continue;(m[r.team]=m[r.team]||{n:0,s:0});m[r.team].n++;m[r.team].s+=r.s}
   const t=Object.entries(m).map(([k,v])=>({name:k,s:v.s/v.n,n:v.n})).sort((a,b)=>b.s-a.s);if(!t.length)return "";
   return '<div class="panel"><h3>チーム順位<span class="en">Team ranking (average score)</span></h3><ol class="rank">'+t.map((x,i)=>`<li><span class="p">${i+1}</span><span class="nm">${esc(x.name)}<br><span class="tm">${x.n}人</span></span><span class="s">${x.s.toFixed(1)}</span></li>`).join("")+"</ol></div>"}
 function answered(){let n=0;for(const p of Object.values(inRoom()))if(p.round===game.round&&p.ans&&p.ans[game.qi]!=null)n++;return n}
