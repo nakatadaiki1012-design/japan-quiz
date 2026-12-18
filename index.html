@@ -207,8 +207,13 @@ $("entog").addEventListener("change",e=>{document.body.classList.toggle("showen"
 const FB={apiKey:"",authDomain:"japan-quiz-655c7.firebaseapp.com",databaseURL:"https://japan-quiz-655c7-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"japan-quiz-655c7",appId:""};
 const loadJs=u=>new Promise((ok,ng)=>{const e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=ng;document.head.appendChild(e)});
 async function fbDb(){const V="https://www.gstatic.com/firebasejs/10.14.1/";
-  if(!window.firebase){await loadJs(V+"firebase-app-compat.js");await loadJs(V+"firebase-auth-compat.js");await loadJs(V+"firebase-database-compat.js")}
-  const fb=window.firebase;fb.initializeApp(FB);const cr=await fb.auth().signInAnonymously();uid=cr.user.uid;const rdb=fb.database();
+  if(!window.firebase){await loadJs(V+"firebase-app-compat.js");if(FB.apiKey)await loadJs(V+"firebase-auth-compat.js");await loadJs(V+"firebase-database-compat.js")}
+  const fb=window.firebase;
+  if(FB.apiKey){fb.initializeApp(FB);const cr=await fb.auth().signInAnonymously();uid=cr.user.uid}
+  else{fb.initializeApp({databaseURL:FB.databaseURL,projectId:FB.projectId});let k=null;try{k=localStorage.getItem("jq-uid")}catch(e){}
+    if(!/^[a-z0-9]{16,}$/.test(k||"")){k=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>(b%36).toString(36)).join("");try{localStorage.setItem("jq-uid",k)}catch(e){}}uid=k}
+  const rdb=fb.database();
+  await Promise.race([rdb.ref("rooms/0000").get(),new Promise((_,n)=>setTimeout(()=>n(new Error("timeout")),8000))]);
   const clean=d=>JSON.parse(JSON.stringify(d));
   const flat=(o,pre,out)=>{for(const k in o){const v=o[k];if(v&&typeof v==="object"&&!Array.isArray(v))flat(v,pre+k+"/",out);else out[pre+k]=v}return out};
   const snap=(p,x)=>({id:p.split("/").pop(),exists:x.exists(),data:()=>x.val(),metadata:{fromCache:false}});
@@ -382,7 +387,7 @@ function update(v){
     main.querySelectorAll("button.ch").forEach(b=>{const k=+b.dataset.k;b.disabled=m!=null||!canWrite;b.classList.toggle("dim",m!=null&&m!==k);b.classList.toggle("mine",m===k)});
     $("st").innerHTML=!canWrite?"閲覧のみの権限のため回答できません":m!=null?'回答しました！ 発表を待とう<span class="en">Answer sent! Wait for the result.</span>':'答えをタップ！<span class="en">Tap your answer!</span>'}
   if(v==="p"&&(ph==="reveal"||ph==="end")&&$("ms")){const r=places(ranking()).find(x=>x.id===uid);
-    $("ms").textContent=!r?"":!allShown()?"結果発表中… ドキドキ！":`${r.pl===1&&ph==="end"?"🏆 優勝おめでとう！ ":""}${me.name}さん：${r.s}点（${r.pl}位 / ${n}人中）`}
+    $("ms").textContent=!r?"":!allShown()?"結果発表中… ドキドキ！":`${r.pl===1&&r.s>0&&ph==="end"?"🏆 優勝おめでとう！ ":""}${me.name}さん：${r.s}点（${r.pl}位 / ${n}人中）`}
 }
 
 async function setGame(g){if(busy)return;busy=true;main.querySelectorAll("button").forEach(b=>b.disabled=true);
@@ -413,7 +418,7 @@ $("dlgok").addEventListener("click",async()=>{$("dlg").style.display="none";cons
 (async()=>{
   const timer=setTimeout(()=>{if(!plLoaded)main.innerHTML='<div class="wait">データベースにつながりません。通信状況を確認してください。</div>'},10000);
   db=await window.claude?.use?.("db");user=await window.claude?.use?.("user");
-  if(!db&&FB.apiKey){try{db=await fbDb();FBM=true;canWrite=true;canEditA=true}catch(e){db=null;console.error(e)}}
+  if(!db&&FB.databaseURL){try{db=await fbDb();FBM=true;canWrite=true;canEditA=true}catch(e){db=null;console.error(e)}}
   if(!db){LOCAL=true;db=localDb();isHost=true;canWrite=true;document.body.classList.add("local")}
   if(!LOCAL&&!FBM){try{uid=await user?.id()}catch(e){}
   try{canEditA=!!(await user?.canEdit())}catch(e){}
