@@ -57,7 +57,12 @@ body.showen .en{display:block}
 .rank{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .rank li{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px}
 .rank .p{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--line)}
-.rank li:nth-child(1) .p{background:#e6b422;color:#000}.rank li:nth-child(2) .p{background:#b8bfcc;color:#000}.rank li:nth-child(3) .p{background:#c47b46;color:#fff}
+.rank li.p1 .p{background:#e6b422;color:#000}.rank li.p2 .p{background:#b8bfcc;color:#000}.rank li.p3 .p{background:#c47b46;color:#fff}
+.rank li.hid{background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 10px,var(--line) 10px,var(--line) 20px);color:var(--sub)}
+.rank li.pop{animation:pop .9s cubic-bezier(.2,1.6,.4,1)}.rank li.p1.pop{background:#fff3c4;font-size:1.15em}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
+.cf{position:fixed;top:-20px;width:10px;height:16px;z-index:99;pointer-events:none;animation:cf linear forwards}
+@keyframes cf{to{transform:translateY(110vh) rotate(720deg)}}
 .rank .nm{flex:1;overflow-wrap:anywhere}.rank .tm{color:var(--sub);font-size:14px}
 .rank .s{font-family:"M PLUS Rounded 1c";font-weight:800;font-size:20px}
 .rank li.me{outline:3px solid var(--shu)}
@@ -226,10 +231,12 @@ function shareURL(){return window.claude?ART_URL:location.origin+location.pathna
 function qrSVG(t){try{const q=qrcode(0,"M");q.addData(t);q.make();const n=q.getModuleCount();let d="";for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+4} ${r+4}h1v1h-1z`;return `<svg viewBox="0 0 ${n+8} ${n+8}" role="img" aria-label="参加用QRコード" style="width:100%;height:auto;display:block;background:#fff;border-radius:10px" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`}catch(e){return ""}}
 function shareHTML(){const u=shareURL();return `<div class="share"><div class="qr">${qrSVG(u)}</div><div class="sh"><b>参加者用リンク</b><input type="text" id="shu" readonly value="${esc(u)}"><div class="row"><button class="go2" type="button" id="shc">リンクをコピー</button>${navigator.share?'<button class="hb" type="button" id="shs" style="font-size:16px">共有…</button>':""}</div><p style="margin:0;font-size:14px;color:#dbe3f4">${window.claude?"このリンクを開いて、部屋コード <b>"+esc(ROOM)+"</b> を入れてもらいます。":"QRを読むかリンクを開くと、この部屋に直接入れます。"}</p></div></div>`}
 async function copyShare(){const u=shareURL();try{await navigator.clipboard.writeText(u);toast("リンクをコピーしました。LINEなどに貼って送ってください")}catch(e){const i=$("shu");if(i){i.select();try{document.execCommand("copy");toast("リンクをコピーしました")}catch(_){toast("リンクを長押し（右クリック）してコピーしてください")}}}}
+function confetti(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const C=["#e6b422","#e03e2d","#2f6fd6","#2bb673","#ffffff","#ff8fc7"];
+  for(let i=0;i<120;i++){const d=document.createElement("i");d.className="cf";d.style.left=Math.random()*100+"vw";d.style.background=C[i%C.length];d.style.animationDuration=(2.5+Math.random()*2.5)+"s";d.style.animationDelay=Math.random()*1.2+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),6500)}}
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3500)}
 const gp=()=>LOCAL?"game/state":"rooms/"+ROOM;
 function parseGame(d){const ix=Object.fromEntries(Q.map((q,i)=>[q.id,i]));const o=Array.isArray(d.order)?d.order.map(x=>ix[x]).filter(v=>v!=null):[];const od=o.length?o:Q.map((q,i)=>i).slice(0,20);
-  return {phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(od.length-1,d.qi|0)),round:d.round|0||1,order:od,host:typeof d.host==="string"?d.host:"",t:d.t}}
+  return {phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(od.length-1,d.qi|0)),round:d.round|0||1,order:od,host:typeof d.host==="string"?d.host:"",t:d.t,rv:Number.isInteger(d.rv)?d.rv:null}}
 function subRoom(){unRoom?.();gameLoaded=false;lastKey="";const t=setTimeout(()=>{if(!gameLoaded)main.innerHTML='<div class="wait">データベースにつながりません。通信状況を確認してください。</div>'},10000);
   unRoom=db.doc(gp()).onSnapshot(s=>{if(s.exists)game=parseGame(s.data());if(!s.metadata.fromCache||s.exists){gameLoaded=true;clearTimeout(t)}
     if(!LOCAL)isHost=MODE==="admin"&&(FBM?!!uid&&game.host===uid:canEditA);render()},()=>{gameLoaded=true;clearTimeout(t);render()})}
@@ -251,8 +258,11 @@ function score(p){if(!p||p.round!==game.round||!p.ans)return 0;let s=0;for(let i
 function inRoom(){return Object.fromEntries(Object.entries(players).filter(([id,p])=>LOCAL||p.room===ROOM))}
 function ranking(){return Object.entries(inRoom()).map(([id,p])=>({id,name:String(p.name||"？"),team:String(p.team||""),s:score(p)})).sort((a,b)=>b.s-a.s||a.name.localeCompare(b.name,"ja"))}
 function places(list){let last=-1,pl=0;return list.map((r,i)=>{if(r.s!==last){pl=i+1;last=r.s}return {...r,pl}})}
+function steps(){return [...new Set(places(ranking()).filter(r=>r.pl<=3).map(r=>r.pl))].sort((a,b)=>b-a)}
+function allShown(){return game.phase!=="end"||game.rv==null||game.rv>=steps().length}
 function rankHTML(n){const r=places(ranking()).slice(0,n);if(!r.length)return '<p class="note">まだ参加者がいません</p>';
-  return '<ol class="rank">'+r.map(x=>`<li class="${x.id===uid?"me":""}"><span class="p">${x.pl}</span><span class="nm">${esc(x.name)}${x.team?`<br><span class="tm">${esc(x.team)}</span>`:""}</span><span class="s">${x.s}</span></li>`).join("")+"</ol>"}
+  const st=steps(),k=game.phase==="end"&&game.rv!=null?game.rv:st.length,open=st.slice(0,k),just=k>0&&k<=st.length?st[k-1]:0;
+  return '<ol class="rank">'+r.map(x=>x.pl<=3&&!open.includes(x.pl)?`<li class="hid p${x.pl}"><span class="p">${x.pl}</span><span class="nm">？？？</span><span class="s">?</span></li>`:`<li class="${x.id===uid?"me ":""}p${x.pl}${game.phase==="end"&&x.pl===just?" pop":""}"><span class="p">${x.pl}</span><span class="nm">${esc(x.name)}${x.team?`<br><span class="tm">${esc(x.team)}</span>`:""}</span><span class="s">${x.s}</span></li>`).join("")+"</ol>"}
 function teamHTML(){const m={};for(const r of ranking()){if(!r.team)continue;(m[r.team]??={n:0,s:0});m[r.team].n++;m[r.team].s+=r.s}
   const t=Object.entries(m).map(([k,v])=>({name:k,s:v.s/v.n,n:v.n})).sort((a,b)=>b.s-a.s);if(!t.length)return "";
   return '<div class="panel"><h3>チーム順位<span class="en">Team ranking (average score)</span></h3><ol class="rank">'+t.map((x,i)=>`<li><span class="p">${i+1}</span><span class="nm">${esc(x.name)}<br><span class="tm">${x.n}人</span></span><span class="s">${x.s.toFixed(1)}</span></li>`).join("")+"</ol></div>"}
@@ -320,7 +330,7 @@ function build(v){
     else if(ph==="reveal")main.innerHTML=`<div class="grid2"><div class="qbox">${qHead(q,game.qi)}${chHTML(q)}${exHTML(q)}
       <div class="row"><button class="go" id="next">${game.qi+1<N()?`第${game.qi+2}問へ`:"最終結果へ"}</button>${game.qi+1<N()?'<button class="ghost" id="finish">ここで終了して結果発表</button>':""}</div></div>
       <div class="stack-v">${LOCAL?'<div class="panel"><h3>正解したチームを押してください</h3><div class="chips" id="tj"></div></div>':""}<div class="panel"><h3>ランキング</h3><div id="rk"></div></div><div id="tk"></div></div></div>`;
-    else main.innerHTML=`<div class="grid2"><div class="stack-v"><section class="hero"><span class="pill" style="justify-self:start">最終結果</span><h1>おつかれさまでした！</h1><p style="margin:0;font-size:18px">全${asked()}問の結果です。<span class="en">Final results</span></p></section>
+    else main.innerHTML=`<div class="grid2"><div class="stack-v"><section class="hero"><span class="pill" style="justify-self:start">最終結果</span><h1 id="fh"></h1><p style="margin:0;font-size:18px">全${asked()}問の結果です。<span class="en">Final results</span></p><div class="row"><button class="go" id="rvb" hidden></button></div></section>
       <div class="panel"><h3>個人ランキング</h3><div id="rk"></div></div></div><div id="tk"></div></div>`;
   } else {
     if(ph==="lobby")main.innerHTML=`<div class="hero"><span class="pill" style="justify-self:start">エントリー完了</span><h1 id="hi"></h1>
@@ -340,8 +350,9 @@ function build(v){
     const n=$("cnt").value==="all"?pool.length:Math.min(+$("cnt").value,pool.length);
     setGame({phase:"q",qi:0,round:game.round,order:pool.slice(0,n),t:Date.now()})});
   on("reveal",()=>setGame({...game,phase:"reveal"}));
-  on("next",()=>setGame(game.qi+1<N()?{...game,phase:"q",qi:game.qi+1,t:Date.now()}:{...game,phase:"end"}));
-  on("finish",()=>setGame({...game,phase:"end"}));
+  on("next",()=>setGame(game.qi+1<N()?{...game,phase:"q",qi:game.qi+1,t:Date.now()}:{...game,phase:"end",rv:0}));
+  on("finish",()=>setGame({...game,phase:"end",rv:0}));
+  on("rvb",()=>setGame({...game,rv:(game.rv|0)+1}));
   on("ren",()=>{editName=true;render()});
   const tf=$("tf");if(tf)tf.addEventListener("submit",async e=>{e.preventDefault();const n=$("tn").value.trim().slice(0,20);if(!n)return;$("tn").value="";
     await db.doc("players/t"+Date.now().toString(36)).set({name:n,team:"",round:game.round,ans:{}})});
@@ -356,7 +367,11 @@ function update(v){
   if($("hi")&&me)$("hi").textContent=`ようこそ、${me.name}さん！`;
   if($("na")){$("na").textContent=answered();$("nt").textContent=` / ${n}人 回答済み`}
   if($("rk"))$("rk").innerHTML=rankHTML(v==="h"&&ph==="reveal"?8:50);
-  if($("tk"))$("tk").innerHTML=teamHTML();
+  if($("tk"))$("tk").innerHTML=allShown()?teamHTML():"";
+  if(ph==="end"){const st=steps(),k=game.rv==null?st.length:game.rv,done=allShown();
+    if($("fh"))$("fh").textContent=done?"おつかれさまでした！":k===0?"結果発表！":`第${st[k-1]}位は…`;
+    const b=$("rvb");if(b){b.hidden=done;b.disabled=busy;if(!done)b.textContent=st[k]===1?"第1位を発表！":`第${st[k]}位を発表`}
+    const ck=ROOM+"|"+game.round;if(done&&game.rv&&confetti.k!==ck){confetti.k=ck;confetti()}}
   if(ph==="reveal"){const d=dist(),m=myAns();
     main.querySelectorAll(".ch").forEach(b=>{const k=+b.dataset.k;b.classList.toggle("dim",k!==q.a);b.classList.toggle("ok",k===q.a);b.classList.toggle("mine",v!=="h"&&m===k)});
     if(!LOCAL)main.querySelectorAll("[data-n]").forEach(e=>e.textContent=d[+e.dataset.n]+"人");
@@ -366,7 +381,7 @@ function update(v){
     main.querySelectorAll("button.ch").forEach(b=>{const k=+b.dataset.k;b.disabled=m!=null||!canWrite;b.classList.toggle("dim",m!=null&&m!==k);b.classList.toggle("mine",m===k)});
     $("st").innerHTML=!canWrite?"閲覧のみの権限のため回答できません":m!=null?'回答しました！ 発表を待とう<span class="en">Answer sent! Wait for the result.</span>':'答えをタップ！<span class="en">Tap your answer!</span>'}
   if(v==="p"&&(ph==="reveal"||ph==="end")&&$("ms")){const r=places(ranking()).find(x=>x.id===uid);
-    $("ms").textContent=r?`${me.name}さん：${r.s}点（${r.pl}位 / ${n}人中）`:""}
+    $("ms").textContent=!r?"":!allShown()?"結果発表中… ドキドキ！":`${r.pl===1&&ph==="end"?"🏆 優勝おめでとう！ ":""}${me.name}さん：${r.s}点（${r.pl}位 / ${n}人中）`}
 }
 
 async function setGame(g){if(busy)return;busy=true;main.querySelectorAll("button").forEach(b=>b.disabled=true);
