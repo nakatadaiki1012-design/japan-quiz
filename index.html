@@ -349,10 +349,10 @@ function build(v){
 
 function update(v){
   const q=cur(),ph=game.phase,me=players[uid];
-  const n=Object.keys(players).length;
+  const P=inRoom(),n=Object.keys(P).length;
   if($("np"))$("np").textContent=n;
   if($("tj"))$("tj").innerHTML=Object.entries(players).map(([id,t])=>{const ok=t.round===game.round&&t.ans&&t.ans[game.qi]===q.a;return `<button class="${ok?"go":"ghost"}" data-team="${esc(id)}">${ok?"〇 ":""}${esc(t.name)}</button>`}).join("")||'<span class="note">チームがありません</span>';
-  if($("chips"))$("chips").innerHTML=Object.values(players).map(p=>`<span>${esc(p.name)}${p.team?" · "+esc(p.team):""}</span>`).join("")||'<span class="note" style="border:0">まだいません</span>';
+  if($("chips"))$("chips").innerHTML=Object.values(P).map(p=>`<span>${esc(p.name)}${p.team?" · "+esc(p.team):""}</span>`).join("")||'<span class="note" style="border:0">まだいません</span>';
   if($("hi")&&me)$("hi").textContent=`ようこそ、${me.name}さん！`;
   if($("na")){$("na").textContent=answered();$("nt").textContent=` / ${n}人 回答済み`}
   if($("rk"))$("rk").innerHTML=rankHTML(v==="h"&&ph==="reveal"?8:50);
