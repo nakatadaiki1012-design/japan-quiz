@@ -187,11 +187,24 @@ const PHOTOS=true;const G={jp:"日本語・日本文化",cn:"中国",kr:"韓国"
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const main=$("main");
-let MODE=/^#host/.test(location.hash)?"admin":"play",LOCAL=false,ROOM=null,unRoom=null,canEditA=false,db=null,user=null,uid=null,isHost=false,canWrite=true,asPlayer=false,editName=false;
+let FBM=false,MODE=/^#host/.test(location.hash)?"admin":"play",LOCAL=false,ROOM=null,unRoom=null,canEditA=false,db=null,user=null,uid=null,isHost=false,canWrite=true,asPlayer=false,editName=false;
 let game={phase:"lobby",qi:0,round:1,order:Q.map((q,i)=>i).slice(0,20)},players={},gameLoaded=false,plLoaded=false,lastKey="",busy=false,picks={};
 try{if(localStorage.getItem("jq-en")==="1"){$("entog").checked=true;document.body.classList.add("showen")}}catch(e){}
 $("entog").addEventListener("change",e=>{document.body.classList.toggle("showen",e.target.checked);try{localStorage.setItem("jq-en",e.target.checked?"1":"0")}catch(_){}});
 
+const FB={apiKey:"",authDomain:"japan-quiz-655c7.firebaseapp.com",databaseURL:"https://japan-quiz-655c7-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"japan-quiz-655c7",appId:""};
+const loadJs=u=>new Promise((ok,ng)=>{const e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=ng;document.head.appendChild(e)});
+async function fbDb(){const V="https://www.gstatic.com/firebasejs/10.14.1/";
+  if(!window.firebase){await loadJs(V+"firebase-app-compat.js");await loadJs(V+"firebase-auth-compat.js");await loadJs(V+"firebase-database-compat.js")}
+  const fb=window.firebase;fb.initializeApp(FB);const cr=await fb.auth().signInAnonymously();uid=cr.user.uid;const rdb=fb.database();
+  const clean=d=>JSON.parse(JSON.stringify(d));
+  const flat=(o,pre,out)=>{for(const k in o){const v=o[k];if(v&&typeof v==="object"&&!Array.isArray(v))flat(v,pre+k+"/",out);else out[pre+k]=v}return out};
+  const snap=(p,x)=>({id:p.split("/").pop(),exists:x.exists(),data:()=>x.val(),metadata:{fromCache:false}});
+  const err=e=>er=>e&&e({code:"unavailable",message:String(er)});
+  return{doc:p=>{const r=rdb.ref(p);return{get:()=>r.get().then(x=>snap(p,x)),set:d=>r.set(clean(d)),update:d=>r.update(flat(clean(d),"",{})),delete:()=>r.remove(),
+      onSnapshot(n,e){const cb=x=>n(snap(p,x));r.on("value",cb,err(e));return()=>r.off("value",cb)}}},
+    collection:c=>{const r=rdb.ref(c);return{onSnapshot(n,e){const cb=x=>{const docs=[];x.forEach(ch=>{docs.push(snap(c+"/"+ch.key,ch))});n({docs,size:docs.length,metadata:{fromCache:false}})};
+      r.on("value",cb,err(e));return()=>r.off("value",cb)}}}}}
 function localDb(){let st={};try{st=JSON.parse(localStorage.getItem("jq-local")||"{}")}catch(e){}
   const subs=[],save=()=>{try{localStorage.setItem("jq-local",JSON.stringify(st))}catch(e){};setTimeout(()=>subs.forEach(f=>f()),0)};
   const mg=(a,b)=>{for(const k in b){const v=b[k];if(v&&typeof v==="object"&&!Array.isArray(v))a[k]=mg({...(a[k]||{})},v);else a[k]=v}return a};
@@ -208,7 +221,7 @@ function parseGame(d){const ix=Object.fromEntries(Q.map((q,i)=>[q.id,i]));const 
   return {phase:["lobby","q","reveal","end"].includes(d.phase)?d.phase:"lobby",qi:Math.max(0,Math.min(od.length-1,d.qi|0)),round:d.round|0||1,order:od,host:typeof d.host==="string"?d.host:"",t:d.t}}
 function subRoom(){unRoom?.();gameLoaded=false;lastKey="";const t=setTimeout(()=>{if(!gameLoaded)main.innerHTML='<div class="wait">データベースにつながりません。通信状況を確認してください。</div>'},10000);
   unRoom=db.doc(gp()).onSnapshot(s=>{if(s.exists)game=parseGame(s.data());if(!s.metadata.fromCache||s.exists){gameLoaded=true;clearTimeout(t)}
-    if(!LOCAL)isHost=MODE==="admin"&&canEditA;render()},()=>{gameLoaded=true;clearTimeout(t);render()})}
+    if(!LOCAL)isHost=MODE==="admin"&&(FBM?!!uid&&game.host===uid:canEditA);render()},()=>{gameLoaded=true;clearTimeout(t);render()})}
 const RK=()=>MODE==="admin"?"jq-hroom":"jq-room";
 function setRoom(c){ROOM=c;try{c?localStorage.setItem(RK(),c):localStorage.removeItem(RK())}catch(e){}
   try{const h=MODE==="admin"?(c?"#host-"+c:"#host"):(c?"#room-"+c:"");history.replaceState(null,"",h||location.pathname+location.search)}catch(e){}
@@ -371,8 +384,9 @@ $("dlgok").addEventListener("click",async()=>{$("dlg").style.display="none";cons
 (async()=>{
   const timer=setTimeout(()=>{if(!plLoaded)main.innerHTML='<div class="wait">データベースにつながりません。通信状況を確認してください。</div>'},10000);
   db=await window.claude?.use?.("db");user=await window.claude?.use?.("user");
+  if(!db&&FB.apiKey){try{db=await fbDb();FBM=true;canWrite=true;canEditA=true}catch(e){db=null;console.error(e)}}
   if(!db){LOCAL=true;db=localDb();isHost=true;canWrite=true;document.body.classList.add("local")}
-  if(!LOCAL){try{uid=await user?.id()}catch(e){}
+  if(!LOCAL&&!FBM){try{uid=await user?.id()}catch(e){}
   try{canEditA=!!(await user?.canEdit())}catch(e){}
   try{const c=await user?.can("data.write");if(c===false)canWrite=false}catch(e){}
   if(!uid){canWrite=false}}
